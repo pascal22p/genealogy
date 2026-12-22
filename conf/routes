@@ -58,3 +58,5 @@ GET     /sitemap/sitemap-firstnames.xml           controllers.SiteMapController.
 GET     /sitemap/sitemap-ascendants.xml           controllers.SiteMapController.sitemapAscendants
 GET     /sitemap/sitemap-descendants.xml          controllers.SiteMapController.sitemapDescendants
 GET     /sitemap/sitemap-families.xml             controllers.SiteMapController.sitemapFamilies
+
+GET     /base/:baseId/export/gedcom               controllers.exportGedcom.GedcomExportController.exportGedcom(baseId: Int)

@@ -1,0 +1,17 @@
+@import models.Family
+
+@this(eventView: EventView)
+
+@(family: Family)
+
+0 @@F@family.id@@ FAM
+@for(parent <- family.parent1) {
+  1 HUSB @@I@parent.details.id@@
+}
+@for(parent <- family.parent2) {
+  1 WIFE @@I@parent.details.id@@
+}
+@for(child <- family.children) {
+  1 CHIL @@I@child.person.details.id@@
+}
+@eventView(family.events)

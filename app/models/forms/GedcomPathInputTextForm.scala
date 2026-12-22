@@ -19,12 +19,15 @@ object GedcomPathInputTextForm {
 
   private def validGedcomPath(uploadPath: String): Constraint[String] =
     Constraint("constraints.gedcomPath") { selectedFile =>
-      val basePath = Paths.get(uploadPath)
-      val sanitise = s"./${basePath.resolve(selectedFile).normalize()}"
+      val basePath     = Paths.get(uploadPath).toAbsolutePath.normalize()
+      val resolvedPath = basePath.resolve(selectedFile).normalize()
 
-      if (!sanitise.startsWith(s"$basePath")) {
+      println(s"basePath: $basePath")
+      println(s"resolvedPath: $resolvedPath")
+
+      if (!resolvedPath.startsWith(basePath)) {
         Invalid(ValidationError("Invalid file path"))
-      } else if (!Files.exists(Paths.get(sanitise))) {
+      } else if (!Files.exists(resolvedPath) || !Files.isRegularFile(resolvedPath)) {
         Invalid(ValidationError("File does not exist"))
       } else {
         Valid

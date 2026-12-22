@@ -1,0 +1,217 @@
+package services.gedcomExport
+
+import java.time.LocalDateTime
+
+import scala.concurrent.ExecutionContext
+import scala.concurrent.ExecutionContext.global
+import scala.concurrent.Future
+
+import models.AuthenticatedRequest
+import models.ResnType
+import models.Session
+import models.SessionData
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.reset
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.when
+import org.scalatestplus.play.PlaySpec
+import play.api.test.FakeRequest
+import views.txt.exportGedcom.GedcomExportView
+import services.FamilyService
+import services.PersonDetailsService
+import services.PersonService
+import testUtils.BaseSpec
+
+class GedcomExportServiceSpec extends BaseSpec {
+
+  private val mockPersonDetailsService      = mock[PersonDetailsService]
+  private val mockPersonService             = mock[PersonService]
+  private val mockFamilyService             = mock[FamilyService]
+  private lazy val injectedGedcomExportView = inject[GedcomExportView]
+  given ExecutionContext                    = global
+  given AuthenticatedRequest[?]             =
+    AuthenticatedRequest(FakeRequest(), Session("sessionId", SessionData(), LocalDateTime.now), None)
+
+  private lazy val sut =
+    new GedcomExportService(
+      mockPersonDetailsService,
+      mockPersonService,
+      mockFamilyService,
+      injectedGedcomExportView
+    )
+
+  override def beforeEach(): Unit = {
+    super.beforeEach()
+    reset(mockPersonDetailsService, mockPersonService, mockFamilyService)
+  }
+
+  "GedcomExportService.export" should {
+
+    "export all individuals when privacy access is allowed" in {
+      val people = Seq(fakePerson(), fakePerson())
+
+      when(mockPersonDetailsService.getAllPersonDetails(1))
+        .thenReturn(Future.successful(people.map(_.details)))
+
+      when(mockPersonService.getPerson(any(), any(), any(), any()))
+        .thenReturn(
+          Future.successful(Some(people.head)),
+          Future.successful(Some(people(1)))
+        )
+
+      when(mockFamilyService.getAllFamilies(any())).thenReturn(
+        Future.successful(List(fakeFamily()))
+      )
+
+      val result =
+        sut
+          .exportGedcom(1, seePrivacy = true)
+          .futureValue
+          .linesIterator
+          .map(_.trim)
+          .filter(_.nonEmpty)
+          .mkString("\n")
+
+      result mustBe
+        """0 HEAD
+          |1 SOUR genealogy
+          |1 GEDC
+          |2 VERS 5.5.1
+          |1 CHAR UTF-8
+          |0 @I1@ INDI
+          |1 NAME Firstname /Surname/
+          |2 NPFX firstnamePrefix
+          |2 GIVN nameGiven
+          |2 NICK nameNickname
+          |2 SPFX surnamePrefix
+          |2 SURN Surname
+          |2 NSFX nameSuffix
+          |1 SEX M
+          |1 BIRTH
+          |0 @I1@ INDI
+          |1 NAME Firstname /Surname/
+          |2 NPFX firstnamePrefix
+          |2 GIVN nameGiven
+          |2 NICK nameNickname
+          |2 SPFX surnamePrefix
+          |2 SURN Surname
+          |2 NSFX nameSuffix
+          |1 SEX M
+          |0 @F1@ FAM
+          |0 TRLR""".stripMargin
+
+      verify(mockPersonDetailsService).getAllPersonDetails(1)
+    }
+
+    "exclude privacy restricted individuals when privacy access is not allowed" in {
+      val visiblePerson    = fakePerson(details = fakePersonDetails(id = 2))
+      val restrictedPerson =
+        fakePerson(details = fakePersonDetails(id = 1, privacyRestriction = Some(ResnType.PrivacyResn)))
+
+      val people = List(
+        visiblePerson,
+        restrictedPerson
+      )
+
+      when(mockPersonDetailsService.getAllPersonDetails(1))
+        .thenReturn(Future.successful(people.map(_.details)))
+
+      when(mockPersonService.getPerson(2))
+        .thenReturn(Future.successful(List(people.head)))
+
+      when(mockFamilyService.getAllFamilies(any())).thenReturn(
+        Future.successful(List.empty)
+      )
+
+      val result =
+        sut
+          .exportGedcom(1, seePrivacy = false)
+          .futureValue
+          .linesIterator
+          .map(_.trim)
+          .filter(_.nonEmpty)
+          .mkString("\n")
+
+      println(result)
+
+      result mustBe """0 HEAD
+                      |1 SOUR genealogy
+                      |1 GEDC
+                      |2 VERS 5.5.1
+                      |1 CHAR UTF-8
+                      |0 @I2@ INDI
+                      |1 NAME Firstname /Surname/
+                      |2 NPFX firstnamePrefix
+                      |2 GIVN nameGiven
+                      |2 NICK nameNickname
+                      |2 SPFX surnamePrefix
+                      |2 SURN Surname
+                      |2 NSFX nameSuffix
+                      |1 SEX M
+                      |0 TRLR""".stripMargin
+
+      verify(mockPersonDetailsService).getAllPersonDetails(1)
+    }
+
+    "export no individuals when all individuals are privacy restricted" in {
+      val restrictedPerson1 = fakePersonDetails(id = 2, privacyRestriction = Some(ResnType.PrivacyResn))
+      val restrictedPerson2 = fakePersonDetails(id = 3, privacyRestriction = Some(ResnType.PrivacyResn))
+
+      val people = List(
+        restrictedPerson1,
+        restrictedPerson2
+      )
+
+      when(mockPersonDetailsService.getAllPersonDetails(1))
+        .thenReturn(Future.successful(people))
+
+      when(mockFamilyService.getAllFamilies(any())).thenReturn(
+        Future.successful(List.empty)
+      )
+
+      val result =
+        sut
+          .exportGedcom(1, seePrivacy = false)
+          .futureValue
+          .linesIterator
+          .map(_.trim)
+          .filter(_.nonEmpty)
+          .mkString("\n")
+
+      result mustBe """0 HEAD
+                      |1 SOUR genealogy
+                      |1 GEDC
+                      |2 VERS 5.5.1
+                      |1 CHAR UTF-8
+                      |0 TRLR""".stripMargin
+
+    }
+
+    "export an empty database without attempting to load anything else" in {
+      when(mockPersonDetailsService.getAllPersonDetails(1))
+        .thenReturn(Future.successful(Nil))
+
+      when(mockFamilyService.getAllFamilies(any())).thenReturn(
+        Future.successful(List.empty)
+      )
+
+      val result =
+        sut
+          .exportGedcom(1, seePrivacy = false)
+          .futureValue
+          .linesIterator
+          .map(_.trim)
+          .filter(_.nonEmpty)
+          .mkString("\n")
+
+      result mustBe """0 HEAD
+                      |1 SOUR genealogy
+                      |1 GEDC
+                      |2 VERS 5.5.1
+                      |1 CHAR UTF-8
+                      |0 TRLR""".stripMargin
+
+      verify(mockPersonDetailsService).getAllPersonDetails(1)
+    }
+  }
+}

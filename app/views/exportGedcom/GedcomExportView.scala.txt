@@ -1,0 +1,26 @@
+@import models.Person
+@import models.Family
+
+@this(
+    personDetailsView: PersonDetailsView,
+    eventView: EventView,
+    attributesView: AttributesView,
+    familyView: FamilyView
+)
+
+@(people: Seq[Person], families: Seq[Family])
+
+0 HEAD
+1 SOUR genealogy
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+@for(person <- people) {
+  @personDetailsView(person.details)
+  @eventView(person.events)
+  @attributesView(person.attributes)
+}
+@for(family <- families) {
+  @familyView(family)
+}
+0 TRLR

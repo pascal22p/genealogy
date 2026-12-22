@@ -3,10 +3,16 @@ package testUtils
 import java.time.temporal.ChronoUnit
 import java.time.Instant
 
+import models.Attributes
+import models.Child
 import models.EventDetail
 import models.EventType
 import models.EventType.UnknownEvent
+import models.Events
+import models.Family
 import models.MaleSex
+import models.Parents
+import models.Person
 import models.PersonDetails
 import models.Place
 import models.ResnType
@@ -33,6 +39,16 @@ trait BaseSpec
     GuiceApplicationBuilder()
 
   implicit override lazy val app: Application = localGuiceApplicationBuilder().build()
+
+  def fakePerson(
+      details: PersonDetails = fakePersonDetails(),
+      events: Events =
+        Events(List(fakeEventDetail(eventType = EventType.IndividualEvent)), None, EventType.IndividualEvent),
+      attributes: Attributes = Attributes(List(fakeEventDetail()), None, EventType.IndividualAttribute),
+      parents: List[Parents] = List.empty,
+      families: List[Family] = List.empty
+  ): Person =
+    Person(details, events, attributes, parents, families)
 
   def fakePersonDetails(
       base: Int = 1,
@@ -120,5 +136,17 @@ trait BaseSpec
       latitude: Option[Double] = None,
       base: Int = 1
   ): Place = Place(id, lieuDit, city, postCode, inseeNumber, county, region, country, longitude, latitude, base)
+
+  def fakeFamily(
+      id: Int = 1,
+      parent1: Option[Person] = None,
+      parent2: Option[Person] = None,
+      timestamp: Instant = Instant.now,
+      privacyRestriction: Option[String] = None,
+      refn: String = "refn",
+      children: List[Child] = List.empty,
+      events: Events = Events(List(fakeEventDetail()), None, EventType.UnknownEvent)
+  ): Family =
+    Family(id, parent1, parent2, timestamp, privacyRestriction, refn, children, events: Events)
 
 }

@@ -89,7 +89,7 @@ class GedcomIndividualParser @Inject() (
       }
       .foldLeft(Ior.Right(List.empty): Ior[Seq[String], List[GedcomEventBlock]]) {
         case (result, node) =>
-          result.combine(gedcomEventParser.readEventBlock(node).map(List(_)))
+          result.combine(gedcomEventParser.readEventBlock(node, jobId).map(List(_)))
       }
 
     val famsLinksIor: Ior[Seq[String], Set[Int]] = node.children

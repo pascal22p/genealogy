@@ -1,5 +1,6 @@
 package services.gedcom
 
+import java.util.Locale
 import javax.inject.Inject
 
 import scala.concurrent.duration.DurationInt
@@ -8,6 +9,9 @@ import scala.concurrent.ExecutionContext
 
 import anorm.BatchSql
 import anorm.NamedParameter
+import cats.data.Ior
+import models.gedcom.GedcomNode
+import models.gedcom.GedcomPlaceBlock
 import models.gedcom.PlaceSubdivisionMapping
 import models.gedcom.PlaceSubdivisionMapping.*
 import models.journeyCache.UserAnswersKey.*
@@ -21,11 +25,61 @@ class GedcomPlaceParser @Inject() (
     implicit ec: ExecutionContext
 ) {
 
+  def geoCoordinateToDecimal(value: String): Option[Double] = {
+    value.trim match {
+      case s"$direction$number" if Set("N", "S", "E", "W").contains(direction.toUpperCase(Locale.ENGLISH)) =>
+        number.toDoubleOption.map { n =>
+          if (direction.equalsIgnoreCase("S") || direction.equalsIgnoreCase("W")) -n
+          else n
+        }
+
+      case _ => None
+    }
+  }
+
+  def readPlaceBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomPlaceBlock] = {
+    val placeLine = node.content
+    val insee     = node.children.find(_.name == "INSEE").flatMap(_.content).flatMap(_.toIntOption)
+    val latitude  = node.children
+      .find(_.name == "MAP")
+      .flatMap(_.children.find(_.name == "LATI").flatMap(_.content))
+      .flatMap(geoCoordinateToDecimal)
+    val longitude = node.children
+      .find(_.name == "MAP")
+      .flatMap(_.children.find(_.name == "LONG").flatMap(_.content))
+      .flatMap(geoCoordinateToDecimal)
+
+    val ignoredContent: Seq[String] = node.children
+      .filterNot(child => Seq("INSEE", "MAP").contains(child.name))
+      .map { node =>
+        s"Line ${node.lineNumber}: `${node.line}` " +
+          s"in Place is not supported"
+      }
+    val ignoredContentMap = node.children.find(_.name == "MAP").fold(Seq.empty[String]) { mapNode =>
+      mapNode.children
+        .filterNot(child => Seq("INSEE", "MAP").contains(child.name))
+        .map { node =>
+          s"Line ${node.lineNumber}: `${node.line}` " +
+            s"in Place is not supported"
+        }
+    }
+    Ior.both(
+      ignoredContent ++ ignoredContentMap,
+      GedcomPlaceBlock(
+        gedcomHashIdTable.getPlaceIdFromString(jobId, placeLine.getOrElse("")),
+        placeLine.getOrElse(""),
+        Map.empty,
+        insee,
+        latitude,
+        longitude
+      )
+    )
+  }
+
   @SuppressWarnings(Array("org.wartremover.warts.EnumValueOf"))
-  def readPlaceBlocks(
-      places: Seq[String],
-      jobId: String
-  )(implicit request: AuthenticatedRequest[?]): Map[Int, Map[PlaceSubdivisionMapping, String]] = {
+  def readPlaceLineName(
+      places: Seq[GedcomPlaceBlock]
+  )(implicit request: AuthenticatedRequest[?]): Seq[GedcomPlaceBlock] = {
     Await.result(
       for {
         maybeSeparator     <- journeyCacheRepository.get(PlacesElementsSeparatorQuestion)
@@ -34,33 +88,29 @@ class GedcomPlaceParser @Inject() (
       } yield {
         (maybeSeparator, maybePadding, maybeFieldsMapping) match {
           case (Some(separator), Some(paddingOrder), Some(fieldsMapping)) =>
-            val splitLines =
-              places.distinct.map(line => line -> line.split(separator.separator).map(_.trim).toList).toMap
-            val maxSize          = splitLines.map(_._2.size).max
-            val paddedSplitLines = splitLines.map {
-              case (line, parts) =>
-                val padSize = maxSize - parts.size
-                if (paddingOrder.padding == "left") {
-                  line -> (List.fill(padSize)("") ++ parts)
-                } else {
-                  line -> (parts ++ List.fill(padSize)(""))
-                }
-            }
+            val uniquePlaces    = places.distinctBy(_.id)
+            val maxSize         = places.map(_.placeLine.split(separator.separator).length).max
             val fieldsToIndices = fieldsMapping.hierarchy.zipWithIndex.groupMap(_._1)(_._2)
-            paddedSplitLines.map {
-              case (line, parts) =>
-                val id = gedcomHashIdTable.getPlaceIdFromString(jobId, line)
-                (
-                  id,
-                  fieldsToIndices.map {
-                    case (fieldType, indices) =>
-                      PlaceSubdivisionMapping
-                        .valueOf(fieldType) -> indices
-                        .map(parts)
-                        .filter(_.trim.nonEmpty)
-                        .mkString(separator.separator + " ")
-                  }
-                )
+
+            uniquePlaces.map { place =>
+              val subdivisions       = place.placeLine.split(separator.separator).map(_.trim).toSeq
+              val padSize            = maxSize - subdivisions.size
+              val paddedSubdivisions = if (paddingOrder.padding == "left") {
+                List.fill(padSize)("") ++ subdivisions
+              } else {
+                subdivisions ++ List.fill(padSize)("")
+              }
+
+              val namedSubdivisions = fieldsToIndices.map {
+                case (fieldType, indices) =>
+                  PlaceSubdivisionMapping
+                    .valueOf(fieldType) -> indices
+                    .map(paddedSubdivisions)
+                    .filter(_.trim.nonEmpty)
+                    .mkString(separator.separator + " ")
+              }
+
+              place.copy(placeDivisions = namedSubdivisions)
             }
 
           case _ => throw new RuntimeException("Some elements missing from cache")
@@ -70,30 +120,30 @@ class GedcomPlaceParser @Inject() (
     )
   }
 
-  def placeBlocks2Sql(places: Map[Int, Map[PlaceSubdivisionMapping, String]], base: Int): Iterator[BatchSql] = {
+  def placeBlocks2Sql(places: Seq[GedcomPlaceBlock], base: Int): Iterator[BatchSql] = {
     val sqlStatement =
       s"""INSERT INTO `genea_place` (`place_id`, `place_lieudit`, `place_ville`, `place_cp`, `place_insee`, `place_departement`, `place_region`, `place_pays`, `place_longitude`, `place_latitude`, `base`)
          |VALUES ({place_id} + @startPlace, {locality}, {town}, {postcode}, {insee}, {subdivision}, {division}, {country}, {longitude}, {latitude}, {base});""".stripMargin
 
-    val parametersGroups = places.iterator.map {
-      case (id, data) =>
-        Seq[NamedParameter](
-          "place_id"    -> id,
-          "base"        -> base,
-          "locality"    -> data.get(Locality),
-          "town"        -> data.get(City),
-          "postcode"    -> data.get(Postcode),
-          "insee"       -> data.get(Insee).flatMap(_.toIntOption),
-          "subdivision" -> data.get(Subdivision),
-          "division"    -> data.get(Division),
-          "country"     -> data.get(Country),
-          "longitude"   -> data.get(Longitude).flatMap(_.toFloatOption),
-          "latitude"    -> data.get(Latitude).flatMap(_.toFloatOption)
-        )
+    val parametersGroups = places.iterator.map { data =>
+      Seq[NamedParameter](
+        "place_id"    -> data.id,
+        "base"        -> base,
+        "locality"    -> data.placeDivisions.get(Locality),
+        "town"        -> data.placeDivisions.get(City),
+        "postcode"    -> data.placeDivisions.get(Postcode),
+        "insee"       -> data.insee,
+        "subdivision" -> data.placeDivisions.get(Subdivision),
+        "division"    -> data.placeDivisions.get(Division),
+        "country"     -> data.placeDivisions.get(Country),
+        "longitude"   -> data.longitude,
+        "latitude"    -> data.latitude
+      )
     }
 
     parametersGroups.grouped(100).map { parameters =>
       BatchSql(sqlStatement, parameters.head, parameters.tail*)
     }
   }
+
 }

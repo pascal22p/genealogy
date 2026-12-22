@@ -4,6 +4,7 @@
 @import uk.gov.hmrc.govukfrontend.views.html.components.implicits.*
 @import uk.gov.hmrc.hmrcfrontend.views.Implicits.*
 @import models.forms.GedcomPathInputTextForm
+@import java.nio.file.Paths
 @import config.AppConfig
 
 @this(
@@ -38,9 +39,11 @@
 
             @govukRadios(Radios(
                 items = gedcomFiles.map { file =>
-                    RadioItem(
-                        content = Text(file.replace(appConfig.uploadPath, "")),
-                        value = Some(file.replace(appConfig.uploadPath, "")),
+                  val base = Paths.get(appConfig.uploadPath).normalize()
+                  val filename = base.relativize(Paths.get(file).normalize()).toString
+                  RadioItem(
+                        content = Text(filename),
+                        value = Some(filename),
                     )
                 }
             ).withFormField(form("selectedFile")))

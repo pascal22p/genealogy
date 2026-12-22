@@ -84,7 +84,7 @@ class GedcomFamilyParser @Inject() (
       }
       .foldLeft(Ior.Right(Seq.empty): Ior[Seq[String], Seq[GedcomEventBlock]]) {
         case (result, node) =>
-          result.combine(gedcomEventParser.readEventBlock(node).map(Seq(_)))
+          result.combine(gedcomEventParser.readEventBlock(node, jobId).map(Seq(_)))
       }
 
     val allTagList = List("RESN", "HUSB", "WIFE", "CHIL") ++ eventsIor.right.fold(List.empty[String])(_.map(_.tag))
