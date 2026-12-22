@@ -137,6 +137,8 @@ lazy val genealogy = (project in file("."))
       "-Wconf:msg=Implicit parameters should be provided with a `using` clause&src=html/.*:s",
       "-Wconf:msg=Implicit parameters should be provided with a `using` clause&src=xml/.*:s",
       "-Wconf:msg=package scala contains object and package with same name.*:i",
+      "-Wconf:msg=method ArrowAssoc in object Predef is deprecated.*:i",
+      "-Wconf:msg=method -> in class ArrowAssoc is deprecated.*:i",
     ),
 
     // Define Docker aliases (tags)
