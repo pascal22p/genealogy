@@ -44,7 +44,8 @@ trait BaseSpec
       details: PersonDetails = fakePersonDetails(),
       events: Events =
         Events(List(fakeEventDetail(eventType = EventType.IndividualEvent)), None, EventType.IndividualEvent),
-      attributes: Attributes = Attributes(List(fakeEventDetail()), None, EventType.IndividualAttribute),
+      attributes: Attributes =
+        Attributes(List(fakeEventDetail(tag = Some("WILL"))), None, EventType.IndividualAttribute),
       parents: List[Parents] = List.empty,
       families: List[Family] = List.empty
   ): Person =
@@ -94,7 +95,7 @@ trait BaseSpec
       events_details_famc: Option[Int] = None,
       events_details_adop: Option[String] = None,
       events_details_timestamp: Instant = Instant.now,
-      tag: Option[String] = None,
+      tag: Option[String] = Some("BIRTH"),
       description: Option[String] = None,
       eventType: EventType = UnknownEvent,
       sourCount: Int = 0,
@@ -145,7 +146,7 @@ trait BaseSpec
       privacyRestriction: Option[String] = None,
       refn: String = "refn",
       children: List[Child] = List.empty,
-      events: Events = Events(List(fakeEventDetail()), None, EventType.UnknownEvent)
+      events: Events = Events(List(fakeEventDetail(tag = Some("MARR"))), None, EventType.UnknownEvent)
   ): Family =
     Family(id, parent1, parent2, timestamp, privacyRestriction, refn, children, events: Events)
 
