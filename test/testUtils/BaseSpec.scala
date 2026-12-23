@@ -44,8 +44,7 @@ trait BaseSpec
       details: PersonDetails = fakePersonDetails(),
       events: Events =
         Events(List(fakeEventDetail(eventType = EventType.IndividualEvent)), None, EventType.IndividualEvent),
-      attributes: Attributes =
-        Attributes(List(fakeEventDetail(tag = Some("WILL"))), None, EventType.IndividualAttribute),
+      attributes: Attributes = Attributes(List.empty, None, EventType.IndividualAttribute),
       parents: List[Parents] = List.empty,
       families: List[Family] = List.empty
   ): Person =
@@ -83,7 +82,7 @@ trait BaseSpec
   def fakeEventDetail(
       base: Int = 1,
       events_details_id: Int = 1,
-      place: Option[Place] = None,
+      place: Option[Place] = Some(fakePlace()),
       addr_id: Option[Int] = None,
       events_details_descriptor: String = "BIRT",
       events_details_gedcom_date: String = "1 JAN 1901",

@@ -91,8 +91,7 @@ class GedcomExportServiceSpec extends BaseSpec {
           |1 SEX M
           |1 BIRTH
           |2 DATE 1 JAN 1901
-          |1 WILL
-          |2 DATE 1 JAN 1901
+          |2 PLAC Lieu Dit, City, County, Region, Country
           |0 @I1@ INDI
           |1 NAME Firstname /Surname/
           |2 NPFX firstnamePrefix
@@ -104,11 +103,11 @@ class GedcomExportServiceSpec extends BaseSpec {
           |1 SEX M
           |1 BIRTH
           |2 DATE 1 JAN 1901
-          |1 WILL
-          |2 DATE 1 JAN 1901
+          |2 PLAC Lieu Dit, City, County, Region, Country
           |0 @F1@ FAM
           |1 MARR
           |2 DATE 1 JAN 1901
+          |2 PLAC Lieu Dit, City, County, Region, Country
           |0 TRLR""".stripMargin
 
       verify(mockPersonDetailsService).getAllPersonDetails(1)
@@ -161,8 +160,7 @@ class GedcomExportServiceSpec extends BaseSpec {
                       |1 SEX M
                       |1 BIRTH
                       |2 DATE 1 JAN 1901
-                      |1 WILL
-                      |2 DATE 1 JAN 1901
+                      |2 PLAC Lieu Dit, City, County, Region, Country
                       |0 TRLR""".stripMargin
 
       verify(mockPersonDetailsService).getAllPersonDetails(1)
