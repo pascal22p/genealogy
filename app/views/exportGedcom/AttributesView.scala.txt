@@ -1,0 +1,35 @@
+@import models.Events
+
+@this(placeView: PlaceView)
+
+@(attributes: Attributes)
+
+@for(event <- attributes.eventsDetails) {
+  @if(event.tag.nonEmpty) {
+    1 @event.tag.get
+    @if(event.tag.contains("EVEN") && event.events_details_descriptor.nonEmpty) {
+      2 TYPE @event.events_details_descriptor
+    }
+    @if(event.events_details_gedcom_date.nonEmpty) {
+      2 DATE @event.events_details_gedcom_date
+    }
+    @if(event.place.nonEmpty) {
+      2 PLAC @placeView(event.place.get)
+    }
+    @if(event.addr_id.nonEmpty) {
+      2 ADDR @event.addr_id.get
+    }
+    @if(event.events_details_age.nonEmpty) {
+      2 AGE @event.events_details_age
+    }
+    @if(event.events_details_cause.nonEmpty) {
+      2 CAUS @event.events_details_cause
+    }
+    @if(event.events_details_famc.nonEmpty) {
+      2 FAMC @event.events_details_famc.get
+    }
+    @if(event.events_details_adop.nonEmpty) {
+      2 ADOP @event.events_details_adop.get
+    }
+  }
+}

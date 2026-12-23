@@ -68,4 +68,7 @@ class PersonDetailsService @Inject() (
     }
   }
 
+  def getAllPersonDetails(dbId: Int)(implicit request: AuthenticatedRequest[?]): Future[List[PersonDetails]] =
+    mariadbQueries.getAllPersonDetails(dbId)
+
 }

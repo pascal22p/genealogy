@@ -3,6 +3,7 @@ package services.gedcom
 import anorm.BatchSql
 import anorm.NamedParameter
 import cats.data.Ior
+import cats.implicits.toTraverseOps
 import com.google.inject.Inject
 import com.google.inject.Singleton
 import models.gedcom.GedcomEventBlock
@@ -11,12 +12,16 @@ import models.gedcom.GedcomIndiBlock
 import models.gedcom.GedcomNode
 
 @Singleton
-class GedcomEventParser @Inject() (gedcomHashIdTable: GedcomHashIdTable) {
+class GedcomEventParser @Inject() (
+    gedcomHashIdTable: GedcomHashIdTable,
+    gedcomPlaceParser: GedcomPlaceParser
+) {
 
-  def readEventBlock(node: GedcomNode): Ior[Seq[String], GedcomEventBlock] = {
+  def readEventBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomEventBlock] = {
     val eventTag   = node.name
     val eventDate  = node.children.find(_.name == "DATE").flatMap(_.content)
-    val eventPlace = node.children.find(_.name == "PLAC").flatMap(_.content.filter(_.trim.nonEmpty).map(_.trim))
+    val eventPlace =
+      node.children.find(_.name == "PLAC").flatTraverse(node => gedcomPlaceParser.readPlaceBlock(node, jobId))
 
     val ignoredContent: Seq[String] = node.children
       .filterNot(child => Seq("DATE", "PLAC").contains(child.name))
@@ -31,8 +36,8 @@ class GedcomEventParser @Inject() (gedcomHashIdTable: GedcomHashIdTable) {
     }
 
     Ior.Both(
-      ignoredContent ++ ignoredPlaceContent,
-      GedcomEventBlock(eventTag, eventDate.getOrElse(""), eventPlace)
+      ignoredContent ++ ignoredPlaceContent ++ eventPlace.left.getOrElse(Seq.empty),
+      GedcomEventBlock(eventTag, eventDate.getOrElse(""), eventPlace.right.flatten)
     )
   }
 
@@ -50,7 +55,7 @@ class GedcomEventParser @Inject() (gedcomHashIdTable: GedcomHashIdTable) {
     val (eventDetailsParameters, linkEventsParameters) = listIndis.flatMap { indi =>
       indi.events.map { event =>
         val eventId = gedcomHashIdTable.getEventId(jobId)
-        val placeId = event.place.map(s => gedcomHashIdTable.getPlaceIdFromString(jobId, s.trim))
+        val placeId = event.place.map(s => s.id)
         (
           Seq[NamedParameter](
             "events_details_id"          -> eventId,

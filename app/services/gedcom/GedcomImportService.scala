@@ -3,7 +3,6 @@ package services.gedcom
 import javax.inject.Inject
 import javax.inject.Singleton
 
-import scala.annotation.tailrec
 import scala.collection.concurrent.TrieMap
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.Await
@@ -17,6 +16,7 @@ import anorm.SimpleSql
 import config.AppConfig
 import models.gedcom.GedcomFamilyBlock
 import models.gedcom.GedcomNode
+import models.gedcom.GedcomPlaceBlock
 import models.AuthenticatedRequest
 import models.DatabaseExecutionContext
 import play.api.db.Database
@@ -33,19 +33,6 @@ class GedcomImportService @Inject() (
     db: Database,
     databaseExecutionContext: DatabaseExecutionContext
 )(implicit ec: ExecutionContext) {
-
-  def findAllPlaces(nodes: Seq[GedcomNode]): Seq[GedcomNode] = {
-    @tailrec
-    def loop(todo: Seq[GedcomNode], acc: Seq[GedcomNode]): Seq[GedcomNode] =
-      todo match {
-        case Nil                  => acc.reverse
-        case Seq(head, tail @ _*) =>
-          val acc2 = if (head.name == "PLAC") head +: acc else acc
-          loop(head.children ++ tail, acc2)
-      }
-
-    loop(nodes, Nil)
-  }
 
   def insertGedcomInDatabase(gedcomPath: String, dbId: Int, jobId: String)(
       implicit request: AuthenticatedRequest[?]
@@ -164,9 +151,11 @@ class GedcomImportService @Inject() (
           Iterator.single(gedcomFamilyParser.gedcomChildren2Sql(families)) ++
           gedcomEventParser.gedcomFamilyEventBlock2Sql(families, base, jobId)
       }
-    val places                         = findAllPlaces(nodes).flatMap(_.content)
-    val placesBlocks                   = gedcomPlaceParser.readPlaceBlocks(places, jobId)
-    val placesSqls: Iterator[BatchSql] = gedcomPlaceParser.placeBlocks2Sql(placesBlocks, base).iterator
+
+    val placesBlocks: Seq[GedcomPlaceBlock] =
+      indis.flatMap(_.events.map(_.place)).flatten ++ families.flatMap(_._2.events.map(_.place)).flatten
+    val placesWithDivisions = gedcomPlaceParser.readPlaceLineName(placesBlocks)
+    val placesSqls          = gedcomPlaceParser.placeBlocks2Sql(placesWithDivisions, base)
 
     placesSqls ++ indiSqls ++ familySqls
   }

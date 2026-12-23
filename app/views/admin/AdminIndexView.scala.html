@@ -20,6 +20,12 @@
         <a class="govuk-link" href="@controllers.gedcom.routes.ImportGedcomController.startJourney.url">
           Import gedcom</a>
       </li>
+      @for(db <- database) {
+        <li>
+          <a class="govuk-link" href="@controllers.exportGedcom.routes.GedcomExportController.exportGedcom(db.id).url">
+            Export gedcom</a>
+        </li>
+      }
     </ul>
   }
 }

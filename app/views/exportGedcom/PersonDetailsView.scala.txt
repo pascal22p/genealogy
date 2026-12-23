@@ -1,0 +1,15 @@
+@import models.PersonDetails
+
+@this()
+
+@(person: PersonDetails)
+0 @@I@person.id@@ INDI
+1 NAME @person.firstname /@person.surname/
+@if(person.firstnamePrefix.nonEmpty) { 2 NPFX @person.firstnamePrefix}
+@if(person.nameGiven.nonEmpty) { 2 GIVN @person.nameGiven}
+@if(person.nameNickname.nonEmpty) { 2 NICK @person.nameNickname}
+@if(person.surnamePrefix.nonEmpty) { 2 SPFX @person.surnamePrefix}
+@if(person.surname.nonEmpty) { 2 SURN @person.surname}
+@if(person.nameSuffix.nonEmpty) { 2 NSFX @person.nameSuffix}
+@if(person.sex.gedcom.nonEmpty) { 1 SEX @person.sex.gedcom}
+@if(person.privacyRestriction.nonEmpty) { 1 RESN @person.privacyRestriction.get}

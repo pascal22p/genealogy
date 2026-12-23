@@ -17,13 +17,15 @@ import models.SourCitation
 import models.SourCitationType.EventSourCitation
 import queries.GetSqlQueries
 import io.opentelemetry.instrumentation.annotations.WithSpan
+import play.api.Logging
 
 @Singleton
 class EventService @Inject() (mariadbQueries: GetSqlQueries, sourCitationService: SourCitationService)(
     implicit ec: ExecutionContext
-) {
+) extends Logging {
   @WithSpan
   def getIndividualEvents(personId: Int, omitSources: Boolean = false): Future[List[EventDetail]] = {
+    logger.debug(s"Fetching individual events for id: $personId")
     mariadbQueries.getEvents(personId, IndividualEvent).flatMap { events =>
       events.traverse { event =>
         fillExtraData(event, omitSources)

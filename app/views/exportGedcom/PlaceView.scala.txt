@@ -1,0 +1,35 @@
+@import models.Place
+
+@this()
+
+@(place: Place)
+
+@defining(
+  List(
+    place.lieuDit,
+    place.city,
+    place.county,
+    place.region,
+    place.country
+  ).map(_.trim).filter(_.nonEmpty)
+) { parts =>
+  @if(parts.nonEmpty) {
+    2 PLAC @parts.mkString(", ")
+    @if(place.inseeNumber.nonEmpty) {
+      3 _INSEE @place.inseeNumber.get
+    }
+    @if(place.latitude.nonEmpty && place.longitude.nonEmpty) {
+      3 MAP
+      @if(place.latitude.get >= 0) {
+        4 LATI N@("%.6f".formatLocal(java.util.Locale.US, place.latitude.get))
+      } else {
+        4 LATI S@("%.6f".formatLocal(java.util.Locale.US, math.abs(place.latitude.get)))
+      }
+      @if(place.longitude.get >= 0) {
+        4 LONG E@("%.6f".formatLocal(java.util.Locale.US, place.longitude.get))
+      } else {
+        4 LONG W@("%.6f".formatLocal(java.util.Locale.US, math.abs(place.longitude.get)))
+      }
+    }
+  }
+}

@@ -1,17 +1,25 @@
 package services.gedcom
 
+import scala.concurrent.ExecutionContext
+import scala.concurrent.ExecutionContext.global
+
 import cats.data.Ior
 import models.gedcom.GedComPersonalNameStructure
 import models.gedcom.GedcomEventBlock
 import models.gedcom.GedcomIndiBlock
 import models.gedcom.GedcomNode
+import models.gedcom.GedcomPlaceBlock
+import repositories.JourneyCacheRepository
 import testUtils.BaseSpec
 
 class GedcomIndividualParserServiceSpec extends BaseSpec {
+  given ExecutionContext = global
 
-  val gedcomHashIdTable = new GedcomHashIdTable
-  val gedcomEventParser = new GedcomEventParser(gedcomHashIdTable)
-  val sut               = new GedcomIndividualParser(
+  val mockJourneyCacheRepository: JourneyCacheRepository = mock[JourneyCacheRepository]
+  val gedcomHashIdTable                                  = new GedcomHashIdTable
+  val gedcomPlaceParser: GedcomPlaceParser               = new GedcomPlaceParser(gedcomHashIdTable, mockJourneyCacheRepository)
+  val gedcomEventParser                                  = new GedcomEventParser(gedcomHashIdTable, gedcomPlaceParser)
+  val sut                                                = new GedcomIndividualParser(
     new GedcomCommonParser,
     gedcomHashIdTable,
     gedcomEventParser
@@ -349,8 +357,16 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
           "F",
           0,
           List(
-            GedcomEventBlock("BIRT", "13 JUL 1776", Some("Karlsruhe")),
-            GedcomEventBlock("DEAT", "13 NOV 1841", Some("Munich,Germany")),
+            GedcomEventBlock(
+              "BIRT",
+              "13 JUL 1776",
+              Some(GedcomPlaceBlock(id = 0, placeLine = "Karlsruhe", Map.empty, None, None, None))
+            ),
+            GedcomEventBlock(
+              "DEAT",
+              "13 NOV 1841",
+              Some(GedcomPlaceBlock(id = 1, placeLine = "Munich,Germany", Map.empty, None, None, None))
+            ),
             GedcomEventBlock("BURI", "", None)
           ),
           Set(1),

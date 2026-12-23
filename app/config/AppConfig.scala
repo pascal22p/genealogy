@@ -25,4 +25,6 @@ class AppConfig @Inject() (configuration: Configuration) {
 
   val customJsFile: Option[String] =
     Option(configuration.get[String]("custom.js.file")).map(_.trim).filter(_.nonEmpty)
+
+  val exportGedcom: Boolean = configuration.get[Boolean]("feature-flags.export-gedcom")
 }

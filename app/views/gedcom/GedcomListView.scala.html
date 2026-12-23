@@ -4,6 +4,7 @@
 @import uk.gov.hmrc.govukfrontend.views.html.components.implicits.*
 @import uk.gov.hmrc.hmrcfrontend.views.Implicits.*
 @import models.forms.GedcomPathInputTextForm
+@import java.nio.file.Paths
 @import config.AppConfig
 
 @this(
@@ -36,14 +37,24 @@
         @helper.form(action = controllers.gedcom.routes.ImportGedcomController.gedcomListOnSubmit ) {
             @helper.CSRF.formField
 
-            @govukRadios(Radios(
-                items = gedcomFiles.map { file =>
-                    RadioItem(
-                        content = Text(file.replace(appConfig.uploadPath, "")),
-                        value = Some(file.replace(appConfig.uploadPath, "")),
-                    )
-                }
-            ).withFormField(form("selectedFile")))
+            @{
+                val base = Paths.get(appConfig.uploadPath).toAbsolutePath.normalize()
+
+                govukRadios(Radios(
+                    items = gedcomFiles.flatMap { file =>
+                        val path = Paths.get(file).toAbsolutePath.normalize()
+
+                        Option.when(path.startsWith(base)) {
+                            val filename = base.relativize(path).toString
+
+                            RadioItem(
+                              content = Text(filename),
+                              value = Some(filename)
+                            )
+                        }
+                    }
+                ).withFormField(form("selectedFile")))
+            }
 
             @govukButton(Button(
                 content = Text("Continue")
