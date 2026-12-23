@@ -37,7 +37,7 @@ class GedcomPlaceParser @Inject() (
     }
   }
 
-  def readPlaceBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomPlaceBlock] = {
+  def readPlaceBlock(node: GedcomNode, jobId: String): Ior[Seq[String], Option[GedcomPlaceBlock]] = {
     val placeLine = node.content
     val insee     = node.children.find(_.name == "INSEE").flatMap(_.content).flatMap(_.toIntOption)
     val latitude  = node.children
@@ -63,17 +63,30 @@ class GedcomPlaceParser @Inject() (
             s"in Place is not supported"
         }
     }
-    Ior.both(
-      ignoredContent ++ ignoredContentMap,
-      GedcomPlaceBlock(
-        gedcomHashIdTable.getPlaceIdFromString(jobId, placeLine.getOrElse("")),
-        placeLine.getOrElse(""),
-        Map.empty,
-        insee,
-        latitude,
-        longitude
-      )
-    )
+
+    val place = placeLine
+      .filter(_.trim.nonEmpty)
+      .map { line =>
+        GedcomPlaceBlock(
+          gedcomHashIdTable.getPlaceIdFromString(jobId, line),
+          line,
+          Map.empty,
+          insee,
+          latitude,
+          longitude
+        )
+      }
+
+    (place, ignoredContent ++ ignoredContentMap) match {
+      case (Some(block), warnings) if warnings.nonEmpty =>
+        Ior.both(warnings, Some(block))
+      case (Some(block), _) =>
+        Ior.right(Some(block))
+      case (None, warnings) if warnings.nonEmpty =>
+        Ior.left(warnings)
+      case (None, _) =>
+        Ior.right(None)
+    }
   }
 
   @SuppressWarnings(Array("org.wartremover.warts.EnumValueOf"))
@@ -89,7 +102,7 @@ class GedcomPlaceParser @Inject() (
         (maybeSeparator, maybePadding, maybeFieldsMapping) match {
           case (Some(separator), Some(paddingOrder), Some(fieldsMapping)) =>
             val uniquePlaces    = places.distinctBy(_.id)
-            val maxSize         = places.map(_.placeLine.split(separator.separator).length).max
+            val maxSize         = places.map(_.placeLine.split(separator.separator).length).maxOption.getOrElse(0)
             val fieldsToIndices = fieldsMapping.hierarchy.zipWithIndex.groupMap(_._1)(_._2)
 
             uniquePlaces.map { place =>

@@ -22,9 +22,6 @@ object GedcomPathInputTextForm {
       val basePath     = Paths.get(uploadPath).toAbsolutePath.normalize()
       val resolvedPath = basePath.resolve(selectedFile).normalize()
 
-      println(s"basePath: $basePath")
-      println(s"resolvedPath: $resolvedPath")
-
       if (!resolvedPath.startsWith(basePath)) {
         Invalid(ValidationError("Invalid file path"))
       } else if (!Files.exists(resolvedPath) || !Files.isRegularFile(resolvedPath)) {

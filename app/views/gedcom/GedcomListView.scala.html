@@ -37,16 +37,24 @@
         @helper.form(action = controllers.gedcom.routes.ImportGedcomController.gedcomListOnSubmit ) {
             @helper.CSRF.formField
 
-            @govukRadios(Radios(
-                items = gedcomFiles.map { file =>
-                  val base = Paths.get(appConfig.uploadPath).normalize()
-                  val filename = base.relativize(Paths.get(file).normalize()).toString
-                  RadioItem(
-                        content = Text(filename),
-                        value = Some(filename),
-                    )
-                }
-            ).withFormField(form("selectedFile")))
+            @{
+                val base = Paths.get(appConfig.uploadPath).toAbsolutePath.normalize()
+
+                govukRadios(Radios(
+                    items = gedcomFiles.flatMap { file =>
+                        val path = Paths.get(file).toAbsolutePath.normalize()
+
+                        Option.when(path.startsWith(base)) {
+                            val filename = base.relativize(path).toString
+
+                            RadioItem(
+                              content = Text(filename),
+                              value = Some(filename)
+                            )
+                        }
+                    }
+                ).withFormField(form("selectedFile")))
+            }
 
             @govukButton(Button(
                 content = Text("Continue")

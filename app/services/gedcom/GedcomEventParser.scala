@@ -21,7 +21,7 @@ class GedcomEventParser @Inject() (
     val eventTag   = node.name
     val eventDate  = node.children.find(_.name == "DATE").flatMap(_.content)
     val eventPlace =
-      node.children.find(_.name == "PLAC").traverse(node => gedcomPlaceParser.readPlaceBlock(node, jobId))
+      node.children.find(_.name == "PLAC").flatTraverse(node => gedcomPlaceParser.readPlaceBlock(node, jobId))
 
     val ignoredContent: Seq[String] = node.children
       .filterNot(child => Seq("DATE", "PLAC").contains(child.name))
