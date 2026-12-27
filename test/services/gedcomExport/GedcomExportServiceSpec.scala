@@ -134,6 +134,22 @@ class GedcomExportServiceSpec extends BaseSpec {
           |4 DATE 1 JAN 1901
           |4 TEXT text
           |3 QUAY 3
+          |0 @S1@ SOUR
+          |1 DATA
+          |2 AGNC agnc
+          |1 AUTH auth
+          |1 TITL title
+          |1 ABBR abbr
+          |1 PUBL publ
+          |1 RIN rin
+          |0 @S2@ SOUR
+          |1 DATA
+          |2 AGNC agnc
+          |1 AUTH auth
+          |1 TITL title
+          |1 ABBR abbr
+          |1 PUBL publ
+          |1 RIN rin
           |0 TRLR""".stripMargin
 
       verify(mockPersonDetailsService).getAllPersonDetails(1)
@@ -193,6 +209,14 @@ class GedcomExportServiceSpec extends BaseSpec {
                       |4 DATE 1 JAN 1901
                       |4 TEXT text
                       |3 QUAY 3
+                      |0 @S2@ SOUR
+                      |1 DATA
+                      |2 AGNC agnc
+                      |1 AUTH auth
+                      |1 TITL title
+                      |1 ABBR abbr
+                      |1 PUBL publ
+                      |1 RIN rin
                       |0 TRLR""".stripMargin
 
       verify(mockPersonDetailsService).getAllPersonDetails(1)

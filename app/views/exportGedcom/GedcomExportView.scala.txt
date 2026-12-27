@@ -1,5 +1,6 @@
 @import models.Person
 @import models.Family
+@import services.gedcomExport.GedcomSourceLines
 
 @this(
     personDetailsView: PersonDetailsView,
@@ -8,7 +9,7 @@
     familyView: FamilyView
 )
 
-@(people: Seq[Person], families: Seq[Family])
+@(people: Seq[Person], families: Seq[Family], sourRecords: Seq[SourRecord])
 
 0 HEAD
 1 SOUR genealogy
@@ -23,4 +24,5 @@
 @for(family <- families) {
   @familyView(family)
 }
+@GedcomSourceLines.records(sourRecords)
 0 TRLR
