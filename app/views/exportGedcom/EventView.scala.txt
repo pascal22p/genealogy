@@ -1,4 +1,5 @@
 @import models.Events
+@import services.gedcomExport.GedcomSourceLines
 
 @this(placeView: PlaceView)
 
@@ -31,5 +32,7 @@
     @if(event.events_details_adop.nonEmpty) {
       2 ADOP @event.events_details_adop.get
     }
+
+    @GedcomSourceLines.citations(2, event.sourCitations)
   }
 }

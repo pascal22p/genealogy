@@ -8,6 +8,7 @@ import scala.concurrent.Future
 import cats.implicits.*
 import com.google.inject.Singleton
 import models.AuthenticatedRequest
+import models.SourRecord
 import services.FamilyService
 import services.PersonDetailsService
 import services.PersonService
@@ -42,9 +43,13 @@ class GedcomExportService @Inject() (
         if (seePrivacy) families
         else families.filter(_.privacyRestriction.isEmpty)
     } yield {
+      val sourRecords: Seq[SourRecord] =
+        (peopleWithEvents.flatMap(_.events.eventsDetails.flatMap(_.sourCitations.flatMap(_.record))) ++
+          visibleFamilies.flatMap(_.events.eventsDetails.flatMap(_.sourCitations.flatMap(_.record)))).distinctBy(_.id)
       gedcomExportView(
         peopleWithEvents,
-        visibleFamilies
+        visibleFamilies,
+        sourRecords
       ).body
     }
 }

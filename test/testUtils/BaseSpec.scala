@@ -11,12 +11,16 @@ import models.EventType.UnknownEvent
 import models.Events
 import models.Family
 import models.MaleSex
+import models.Media
 import models.Parents
 import models.Person
 import models.PersonDetails
 import models.Place
 import models.ResnType
 import models.Sex
+import models.SourCitation
+import models.SourCitationType
+import models.SourRecord
 import org.scalatest.concurrent.IntegrationPatience
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatest.BeforeAndAfterEach
@@ -40,10 +44,13 @@ trait BaseSpec
 
   implicit override lazy val app: Application = localGuiceApplicationBuilder().build()
 
-  def fakePerson(
-      details: PersonDetails = fakePersonDetails(),
-      events: Events =
-        Events(List(fakeEventDetail(eventType = EventType.IndividualEvent)), None, EventType.IndividualEvent),
+  def fakePerson(id: Int)(
+      details: PersonDetails = fakePersonDetails(id = id),
+      events: Events = Events(
+        List(fakeEventDetail(events_details_id = id)(eventType = EventType.IndividualEvent)),
+        None,
+        EventType.IndividualEvent
+      ),
       attributes: Attributes = Attributes(List.empty, None, EventType.IndividualAttribute),
       parents: List[Parents] = List.empty,
       families: List[Family] = List.empty
@@ -79,9 +86,8 @@ trait BaseSpec
     privacyRestriction
   )
 
-  def fakeEventDetail(
+  def fakeEventDetail(events_details_id: Int)(
       base: Int = 1,
-      events_details_id: Int = 1,
       place: Option[Place] = Some(fakePlace()),
       addr_id: Option[Int] = None,
       events_details_descriptor: String = "BIRT",
@@ -99,7 +105,8 @@ trait BaseSpec
       eventType: EventType = UnknownEvent,
       sourCount: Int = 0,
       ownerId: Option[Int] = None,
-      privacyRestriction: Option[ResnType.ResnType] = None
+      privacyRestriction: Option[ResnType.ResnType] = None,
+      sourCitations: List[SourCitation] = List(fakeSourCitation(events_details_id)())
   ): EventDetail = EventDetail(
     base,
     events_details_id,
@@ -120,7 +127,8 @@ trait BaseSpec
     eventType,
     sourCount,
     ownerId,
-    privacyRestriction
+    privacyRestriction,
+    sourCitations
   )
 
   def fakePlace(
@@ -137,16 +145,44 @@ trait BaseSpec
       base: Int = 1
   ): Place = Place(id, lieuDit, city, postCode, inseeNumber, county, region, country, longitude, latitude, base)
 
-  def fakeFamily(
-      id: Int = 1,
+  def fakeFamily(id: Int)(
       parent1: Option[Person] = None,
       parent2: Option[Person] = None,
       timestamp: Instant = Instant.now,
       privacyRestriction: Option[String] = None,
       refn: String = "refn",
       children: List[Child] = List.empty,
-      events: Events = Events(List(fakeEventDetail(tag = Some("MARR"))), None, EventType.UnknownEvent)
+      events: Events = Events(List(fakeEventDetail(id)(tag = Some("MARR"))), None, EventType.UnknownEvent)
   ): Family =
     Family(id, parent1, parent2, timestamp, privacyRestriction, refn, children, events: Events)
 
+  def fakeSourRecord(id: Int)(
+      auth: String = "auth",
+      title: String = "title",
+      abbr: String = "abbr",
+      publ: String = "publ",
+      agnc: String = "agnc",
+      rin: String = "rin",
+      repoId: Option[Int] = None,
+      repoCaln: String = "repoCaln",
+      repoMedi: String = "repoMedi",
+      timestamp: Instant = Instant.now().truncatedTo(ChronoUnit.SECONDS)
+  ): SourRecord =
+    SourRecord(id, auth, title, abbr, publ, agnc, rin, repoId, repoCaln, repoMedi, timestamp)
+
+  def fakeSourCitation(id: Int)(
+      record: Option[SourRecord] = Some(fakeSourRecord(id)()),
+      page: String = "page",
+      even: String = "BIRT",
+      role: String = "CHIL",
+      dates: String = "1 JAN 1901",
+      text: String = "text",
+      quay: Option[Int] = Some(3),
+      subm: String = "subm",
+      timestamp: Instant = Instant.now().truncatedTo(ChronoUnit.SECONDS),
+      ownerId: Option[Int] = None,
+      sourceType: SourCitationType.SourCitationType = SourCitationType.EventSourCitation,
+      medias: List[Media] = List.empty
+  ): SourCitation =
+    SourCitation(id, record, page, even, role, dates, text, quay, subm, timestamp, ownerId, sourceType, medias)
 }

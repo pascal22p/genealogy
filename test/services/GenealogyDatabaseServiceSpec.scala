@@ -47,8 +47,8 @@ class GenealogyDatabaseServiceSpec extends BaseSpec {
       val argumentCaptor: ArgumentCaptor[Int] = ArgumentCaptor.forClass(classOf[Int])
       val fakePersonDetail1                   = fakePersonDetails(id = 1)
       val fakePersonDetail2                   = fakePersonDetails(id = 2)
-      val fakeEventDetails1                   = List(fakeEventDetail(events_details_id = 1))
-      val fakeEventDetails2                   = List(fakeEventDetail(events_details_id = 2))
+      val fakeEventDetails1                   = List(fakeEventDetail(1)())
+      val fakeEventDetails2                   = List(fakeEventDetail(2)())
 
       val person1 = Person(
         fakePersonDetail1,

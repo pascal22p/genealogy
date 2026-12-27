@@ -119,7 +119,7 @@ class GetSqlQueriesSpec extends MariadbHelper with Logging {
   "getIndividualEvents" must {
     "returns individual events" in {
       val person   = fakePersonDetails(id = 1)
-      val event    = fakeEventDetail(events_details_id = 2)
+      val event    = fakeEventDetail(2)()
       val eventTag = "BIRT"
       val result   = (for {
         _      <- executeSql(sqlIndividualEvent(person, event, eventTag))
@@ -144,7 +144,7 @@ class GetSqlQueriesSpec extends MariadbHelper with Logging {
       val person1  = fakePersonDetails(id = 1)
       val person2  = fakePersonDetails(id = 2)
       val idFamily = 3
-      val event    = fakeEventDetail(events_details_id = 4, tag = Some("BIRT"))
+      val event    = fakeEventDetail(4)(tag = Some("BIRT"))
       val result   = (for {
         _      <- executeSql(sqlFamily(idFamily, person1, person2, List.empty, List(event)))
         result <- sut.getEvents(idFamily, FamilyEvent)
@@ -346,15 +346,15 @@ class GetSqlQueriesSpec extends MariadbHelper with Logging {
     "returns a list of names with start year and end year" in {
       val eventTag = "BIRT"
       val person1  = fakePersonDetails(id = 1, surname = "D")
-      val event1   = fakeEventDetail(events_details_id = 11)
+      val event1   = fakeEventDetail(11)()
       val person2  = fakePersonDetails(id = 2, surname = "B")
-      val event2   = fakeEventDetail(events_details_id = 22)
+      val event2   = fakeEventDetail(22)()
       val person3  = fakePersonDetails(id = 3, surname = "C")
-      val event3   = fakeEventDetail(events_details_id = 33, jd_count = None)
+      val event3   = fakeEventDetail(33)(jd_count = None)
       val person4  = fakePersonDetails(id = 4, surname = "A")
-      val event4   = fakeEventDetail(events_details_id = 44, jd_count = Some(100))
-      val event5   = fakeEventDetail(events_details_id = 55, jd_count = Some(1000))
-      val event6   = fakeEventDetail(events_details_id = 66, jd_count = Some(10000))
+      val event4   = fakeEventDetail(44)(jd_count = Some(100))
+      val event5   = fakeEventDetail(55)(jd_count = Some(1000))
+      val event6   = fakeEventDetail(66)(jd_count = Some(10000))
 
       val result = (for {
         _      <- executeSql(sqlIndividualEvent(person1, event1, eventTag))
