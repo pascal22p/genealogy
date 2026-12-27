@@ -26,7 +26,6 @@ import models.UserData
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
-import org.scalatest.AppendedClues.convertToClueful
 import play.api.mvc.AnyContentAsEmpty
 import play.api.test.FakeRequest
 import testUtils.MariadbHelper
@@ -76,6 +75,10 @@ class GedcomImportServiceBronteSpec extends MariadbHelper {
                            |(indi_id = 13, events_tag = DEAT, events_attestation = None, events_details_id = 22, timestamp = xxxx-xx-xx xx:xx:xx)
                            |(indi_id = 14, events_tag = BIRT, events_attestation = None, events_details_id = 23, timestamp = xxxx-xx-xx xx:xx:xx)
                            |(indi_id = 14, events_tag = DEAT, events_attestation = None, events_details_id = 24, timestamp = xxxx-xx-xx xx:xx:xx)""".stripMargin,
+    "rel_familles_events" -> """(events_tag = MARR, timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 1, events_attestation = None, events_details_id = 25)
+                               |(events_tag = MARR, timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 2, events_attestation = None, events_details_id = 26)
+                               |(events_tag = MARR, timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 3, events_attestation = None, events_details_id = 27)
+                               |(events_tag = MARR, timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 4, events_attestation = None, events_details_id = 28)""".stripMargin,
     "genea_events_details" -> """(place_id = Some(1), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 17 MAR 1777, events_details_descriptor = , events_details_id = 1, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = Some(2), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 7 JUN 1861, events_details_descriptor = , events_details_id = 2, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = Some(3), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 15 APR 1783, events_details_descriptor = , events_details_id = 3, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
@@ -99,7 +102,11 @@ class GedcomImportServiceBronteSpec extends MariadbHelper {
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 1746, events_details_descriptor = , events_details_id = 21, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 5 APR 1808, events_details_descriptor = , events_details_id = 22, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 1776, events_details_descriptor = , events_details_id = 23, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
-                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 29 OCT 1842, events_details_descriptor = , events_details_id = 24, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )""".stripMargin,
+                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 29 OCT 1842, events_details_descriptor = , events_details_id = 24, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
+                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 29 December 1812, events_details_descriptor = , events_details_id = 25, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
+                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 1776, events_details_descriptor = , events_details_id = 26, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
+                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 1768, events_details_descriptor = , events_details_id = 27, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
+                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 29 JUN 1854, events_details_descriptor = , events_details_id = 28, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )""".stripMargin,
     "genea_individuals" -> """(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = M, indi_nom = Brontë, indi_resn = None, indi_prenom = Patrick, indi_id = 1, indi_spfx = , indi_givn = Patrick)
                              |(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = F, indi_nom = Branwell, indi_resn = None, indi_prenom = Maria, indi_id = 2, indi_spfx = , indi_givn = Maria)
                              |(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = F, indi_nom = Brontë, indi_resn = None, indi_prenom = Maria, indi_id = 3, indi_spfx = , indi_givn = Maria)
@@ -199,10 +206,9 @@ class GedcomImportServiceBronteSpec extends MariadbHelper {
       } yield result).futureValue
 
       result.foreach { (key, value) =>
-        if (key == "genea_place") {
-          println(s"============\n$value\n==============")
+        withClue(s" in table $key") {
+          expectedOutput.getOrElse(key, "") mustBe value
         }
-        (expectedOutput.getOrElse(key, "") mustBe value).withClue(s" in table $key")
       }
     }
   }

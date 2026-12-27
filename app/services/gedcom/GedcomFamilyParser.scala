@@ -89,14 +89,17 @@ class GedcomFamilyParser @Inject() (
 
     val allTagList = List("RESN", "HUSB", "WIFE", "CHIL") ++ eventsIor.right.fold(List.empty[String])(_.map(_.tag))
 
-    val ignoredContent: Ior[Seq[String], Map[String, String]] = Ior.Left(
-      node.children
+    val ignoredContent: Ior[Seq[String], Map[String, String]] = {
+      val warnings = node.children
         .filterNot(child => allTagList.contains(child.name))
-        .foldLeft(List.empty[String]) {
-          case (result, node) =>
-            result ++ List(s"Line ${node.lineNumber}: `${node.line}` in family is not supported")
-        }
-    )
+        .map(node => s"Line ${node.lineNumber}: `${node.line}` in family is not supported")
+
+      if (warnings.isEmpty) {
+        Ior.Right(Map.empty)
+      } else {
+        Ior.Both(warnings, Map.empty)
+      }
+    }
 
     for {
       resn     <- resnIor

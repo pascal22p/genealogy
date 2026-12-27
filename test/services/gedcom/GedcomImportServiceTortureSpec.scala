@@ -3,7 +3,6 @@ package services.gedcom
 import java.time.LocalDateTime
 
 import scala.concurrent.Future
-import scala.jdk.CollectionConverters.*
 
 import anorm.ResultSetParser
 import anorm.Row
@@ -27,7 +26,6 @@ import models.UserData
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.eq as eqTo
 import org.mockito.Mockito.when
-import org.scalatest.AppendedClues.convertToClueful
 import play.api.mvc.AnyContentAsEmpty
 import play.api.test.FakeRequest
 import testUtils.MariadbHelper
@@ -131,6 +129,7 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                            |(indi_id = 14, events_tag = BIRT, events_attestation = None, events_details_id = 58, timestamp = xxxx-xx-xx xx:xx:xx)
                            |(indi_id = 15, events_tag = BIRT, events_attestation = None, events_details_id = 59, timestamp = xxxx-xx-xx xx:xx:xx)
                            |(indi_id = 15, events_tag = DEAT, events_attestation = None, events_details_id = 60, timestamp = xxxx-xx-xx xx:xx:xx)""".stripMargin,
+    "rel_familles_events"  -> """(events_tag = MARR, timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 5, events_attestation = None, events_details_id = 61)""".stripMargin,
     "genea_events_details" -> """(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 15 JUN 1900, events_details_descriptor = , events_details_id = 1, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 5 JUL 1974, events_details_descriptor = , events_details_id = 2, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 12 AUG 1905, events_details_descriptor = , events_details_id = 3, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
@@ -190,7 +189,8 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                                 |(place_id = Some(5), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 1 JAN 2001, events_details_descriptor = , events_details_id = 57, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = Some(6), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 15 FEB 2000, events_details_descriptor = , events_details_id = 58, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = ABT 1930, events_details_descriptor = , events_details_id = 59, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
-                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = INT 1995 (from estimated age), events_details_descriptor = , events_details_id = 60, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )""".stripMargin,
+                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = INT 1995 (from estimated age), events_details_descriptor = , events_details_id = 60, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
+                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 31 DEC 1997, events_details_descriptor = , events_details_id = 61, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )""".stripMargin,
     "genea_familles" -> """(familles_resn = None, familles_husb = Some(1), familles_refn = , familles_refn_type = , familles_wife = Some(2), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 1)
                           |(familles_resn = None, familles_husb = None, familles_refn = , familles_refn_type = , familles_wife = Some(6), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 2)
                           |(familles_resn = None, familles_husb = None, familles_refn = , familles_refn_type = , familles_wife = Some(3), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 3)
@@ -198,6 +198,12 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                           |(familles_resn = None, familles_husb = Some(12), familles_refn = , familles_refn_type = , familles_wife = Some(8), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 5)
                           |(familles_resn = None, familles_husb = Some(12), familles_refn = , familles_refn_type = , familles_wife = Some(10), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 6)
                           |(familles_resn = None, familles_husb = Some(15), familles_refn = , familles_refn_type = , familles_wife = None, base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 7)""".stripMargin,
+    "genea_place" -> """(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 1, place_ville = Some(Las Vegas))
+                       |(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(Salt Lake City), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 2, place_ville = Some(UT))
+                       |(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(New York), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 3, place_ville = Some(New York))
+                       |(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 4, place_ville = Some())
+                       |(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 5, place_ville = Some(London))
+                       |(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(Chicago), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 6, place_ville = Some(IL))""".stripMargin,
     "genea_infos" -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
   )
 
@@ -272,11 +278,8 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
       } yield result).futureValue
 
       result.foreach { (key, value) =>
-        expectedOutput.getOrElse(key, "").lines().toList.asScala.zip(value.lines().toList.asScala).zipWithIndex.map {
-          case ((expectedLine, line), idx) =>
-            (expectedLine mustBe line).withClue(
-              s" in table $key, line ${idx + 1}\nexpected: `$expectedLine`\nobtained: `$line`"
-            )
+        withClue(s" in table $key") {
+          value mustBe expectedOutput.getOrElse(key, "")
         }
       }
     }
