@@ -55,7 +55,7 @@ class EventControllerSpec extends BaseSpec {
       "privacy is set and see_privacy is true" in {
         when(mockEventService.getEvent(any())).thenReturn(
           OptionT.some[Future](
-            fakeEventDetail(
+            fakeEventDetail(1)(
               privacyRestriction = Some(PrivacyResn),
               ownerId = Some(1),
               eventType = EventType.IndividualEvent
@@ -84,7 +84,7 @@ class EventControllerSpec extends BaseSpec {
 
     "privacy is not set and see_privacy is false" in {
       when(mockEventService.getEvent(any())).thenReturn(
-        OptionT.some[Future](fakeEventDetail(ownerId = Some(1)))
+        OptionT.some[Future](fakeEventDetail(1)(ownerId = Some(1)))
       )
       when(mockGenealogyDatabaseService.getGenealogyDatabase(any())).thenReturn(
         Future.successful(Some(GenealogyDatabase(1, "name", "description", None)))
@@ -111,7 +111,7 @@ class EventControllerSpec extends BaseSpec {
   "not display event details" when {
     "privacy is set and see_privacy is false" in {
       when(mockEventService.getEvent(any())).thenReturn(
-        OptionT.some[Future](fakeEventDetail(privacyRestriction = Some(PrivacyResn), ownerId = Some(1)))
+        OptionT.some[Future](fakeEventDetail(1)(privacyRestriction = Some(PrivacyResn), ownerId = Some(1)))
       )
       when(mockGenealogyDatabaseService.getGenealogyDatabase(any())).thenReturn(
         Future.successful(Some(GenealogyDatabase(1, "name", "description", None)))
@@ -134,7 +134,7 @@ class EventControllerSpec extends BaseSpec {
 
     "privacy is set and UserData is None" in {
       when(mockEventService.getEvent(any())).thenReturn(
-        OptionT.some[Future](fakeEventDetail(privacyRestriction = Some(PrivacyResn), ownerId = Some(1)))
+        OptionT.some[Future](fakeEventDetail(1)(privacyRestriction = Some(PrivacyResn), ownerId = Some(1)))
       )
       when(mockGenealogyDatabaseService.getGenealogyDatabase(any())).thenReturn(
         Future.successful(Some(GenealogyDatabase(1, "name", "description", None)))

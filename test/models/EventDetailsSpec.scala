@@ -30,7 +30,7 @@ class EventDetailsSpec extends BaseSpec {
     "format 5 APR 1204" in {
       val input    = "5 APR 1204"
       val expected = "5 April 1204"
-      val sut      = fakeEventDetail(events_details_gedcom_date = input)
+      val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
       sut.formatDate(false)(using messages, implicitly, implicitly) shouldBe expected
     }
@@ -38,7 +38,7 @@ class EventDetailsSpec extends BaseSpec {
     "format APR 1204" in {
       val input    = "APR 1204"
       val expected = "April 1204"
-      val sut      = fakeEventDetail(events_details_gedcom_date = input)
+      val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
       sut.formatDate(false)(using messages, implicitly, implicitly) shouldBe expected
     }
@@ -46,7 +46,7 @@ class EventDetailsSpec extends BaseSpec {
     "format BET FEB 1309 AND 4 DEC 1934" in {
       val input    = "BET FEB 1309 AND 4 DEC 1934"
       val expected = "Between February 1309 and 4 December 1934"
-      val sut      = fakeEventDetail(events_details_gedcom_date = input)
+      val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
       sut.formatDate(false)(using messages, implicitly, implicitly) shouldBe expected
     }
@@ -54,7 +54,7 @@ class EventDetailsSpec extends BaseSpec {
     "format @#DJULIAN@ BEF MAY 2001" in {
       val input    = "@#DJULIAN@ BEF MAY 2001"
       val expected = "Before May 2001"
-      val sut      = fakeEventDetail(events_details_gedcom_date = input)
+      val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
       sut.formatDate(false)(using messages, implicitly, implicitly) shouldBe expected
     }
@@ -62,7 +62,7 @@ class EventDetailsSpec extends BaseSpec {
     "format @#DFRENCH R@ 23 FRIM 2001" in {
       val input    = "@#DFRENCH R@ 23 FRIM 2001"
       val expected = "23 Frimaire 2001"
-      val sut      = fakeEventDetail(events_details_gedcom_date = input)
+      val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
       sut.formatDate(false)(using messages, implicitly, implicitly) shouldBe expected
     }
@@ -70,7 +70,7 @@ class EventDetailsSpec extends BaseSpec {
     "format ABT 1728" in {
       val input    = "ABT 1728"
       val expected = "About 1728"
-      val sut      = fakeEventDetail(events_details_gedcom_date = input)
+      val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
       sut.formatDate(false)(using messages, implicitly, implicitly) shouldBe expected
     }
@@ -78,7 +78,7 @@ class EventDetailsSpec extends BaseSpec {
     "format @#DFRENCH R@ 23 FRIM 2001 using short month" in {
       val input    = "@#DFRENCH R@ 23 FRIM 2001"
       val expected = "23 Frim 2001"
-      val sut      = fakeEventDetail(events_details_gedcom_date = input)
+      val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
       sut.formatDate(true)(using messages, implicitly, implicitly) shouldBe expected
     }
@@ -94,7 +94,7 @@ class EventDetailsSpec extends BaseSpec {
 
         val input    = "1 JAN 1928"
         val expected = appConfig.redactedMask
-        val sut      = fakeEventDetail(events_details_gedcom_date = input)
+        val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
         sut.formatDate(false)(using messages, request, implicitly) shouldBe expected
 
@@ -109,7 +109,7 @@ class EventDetailsSpec extends BaseSpec {
 
         val input    = "BET 1 JAN 1728 AND 2 FEB 2005"
         val expected = appConfig.redactedMask
-        val sut      = fakeEventDetail(events_details_gedcom_date = input)
+        val sut      = fakeEventDetail(1)(events_details_gedcom_date = input)
 
         sut.formatDate(false)(using messages, request, implicitly) shouldBe expected
       }
