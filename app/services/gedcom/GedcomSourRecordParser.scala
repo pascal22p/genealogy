@@ -42,15 +42,17 @@ class GedcomSourRecordParser @Inject() (
       +1 <<MULTIMEDIA_LINK>> {0:M} p.37, 26
      */
 
-    val (xref, _) = (node.xref, node.name) match {
-      case (Some(xref), name) if name == "SOUR" => (xref, name)
-      case (None, name) if name != "SOUR"       =>
-        throw new RuntimeException(
-          s"line ${node.lineNumber}: `${node.line}` tag name is invalid SOUR is expected and xref is missing"
+    val xref = (node.name, node.xref) match {
+      case ("SOUR", Some(xref)) => xref
+      case ("SOUR", None)       => gedcomCommonParser.failWithException(node.lineNumber, node.line, "xref is missing")
+      case (_, Some(_))         =>
+        gedcomCommonParser.failWithException(node.lineNumber, node.line, "tag name is invalid SOUR is expected")
+      case (_, None) =>
+        gedcomCommonParser.failWithException(
+          node.lineNumber,
+          node.line,
+          "tag name is invalid SOUR is expected and xref is missing"
         )
-      case (None, _) => throw new RuntimeException(s"line ${node.lineNumber}: `${node.line}` xref is missing")
-      case (_, _)    =>
-        throw new RuntimeException(s"line ${node.lineNumber}: `${node.line}` tag name is invalid SOUR is expected")
     }
 
     val titleIor: Ior[List[String], Map[String, String]] =

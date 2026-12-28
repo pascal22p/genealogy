@@ -79,6 +79,9 @@ class GedcomImportService @Inject() (
     ).on(),
     SQL(
       s"SELECT `AUTO_INCREMENT` INTO @startPlace FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_place'"
+    ).on(),
+    SQL(
+      s"SELECT `AUTO_INCREMENT` INTO @startSourRecord FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_sour_records'"
     ).on()
   )
 
@@ -181,13 +184,17 @@ class GedcomImportService @Inject() (
       .filter(_.name == "FAM")
       .flatMap(node => gedcomFamilyParser.readFamilyBlock(node, jobId).left.getOrElse(List.empty))
 
+    val sourRecordsWarnings: Iterator[String] = nodes.iterator
+      .filter(_.name == "SOUR")
+      .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).left.getOrElse(List.empty))
+
     val ignoredContent: Iterator[String] = nodes.iterator
-      .filterNot(node => List("INDI", "FAM").contains(node.name))
+      .filterNot(node => List("INDI", "FAM", "SOUR").contains(node.name))
       .map { node =>
         s"Line ${node.lineNumber}: `${node.line}` in root is not supported"
       }
 
-    indisWarnings ++ familiesWarnings ++ ignoredContent
+    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ ignoredContent
   }
 
 }

@@ -140,13 +140,15 @@ class GedcomCommonParser @Inject() () {
   def readTagContent(node: GedcomNode): Ior[List[String], Map[String, String]] = {
     def unescape(content: Option[String]): String = content.getOrElse("").replace("@@", "@")
 
-    val value = node.children.foldLeft(unescape(node.content)) { (text, child) =>
-      child.name match {
-        case "CONC" => text + unescape(child.content)
-        case "CONT" => text + "\n" + unescape(child.content)
-        case _      => text
+    val value = node.children
+      .foldLeft(unescape(node.content)) { (text, child) =>
+        child.name match {
+          case "CONC" => text + unescape(child.content)
+          case "CONT" => text + "\n" + unescape(child.content)
+          case _      => text
+        }
       }
-    }
+      .stripTrailing()
 
     val result = Map(node.name -> value)
 
@@ -154,4 +156,8 @@ class GedcomCommonParser @Inject() () {
       Ior.Both(List(s"Line ${node.lineNumber}: `${node.line}`. ${node.name} content is missing"), result)
     else Ior.Right(result)
   }
+
+  def failWithException(lineNumber: Int, line: String, reason: String): Nothing =
+    throw new RuntimeException(s"line $lineNumber: `$line` $reason")
+
 }

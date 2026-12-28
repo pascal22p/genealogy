@@ -26,6 +26,7 @@ class GedcomHashIdTable @Inject() () {
     individualHashMap.get(jobId).foreach(_.clear())
     familyHashMap.get(jobId).foreach(_.clear())
     placeHashMap.get(jobId).foreach(_.clear())
+    sourRecordHashMap.get(jobId).foreach(_.clear())
     jobInProgress.remove(jobId)
 
     individualCounter.remove(jobId)
