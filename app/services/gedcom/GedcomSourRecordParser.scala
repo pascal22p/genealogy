@@ -15,6 +15,36 @@ class GedcomSourRecordParser @Inject() (
     gedcomHashIdTable: GedcomHashIdTable
 ) {
 
+  def readDataBlock(node: GedcomNode): Ior[Seq[String], Map[String, String]] = {
+    /*
+      +1 DATA {0:1}
+        +2 EVEN <EVENTS_RECORDED> {0:M} p.50
+        +3 DATE <DATE_PERIOD> {0:1} p.46
+        +3 PLAC <SOURCE_JURISDICTION_PLACE> {0:1} p.62
+        +2 AGNC <RESPONSIBLE_AGENCY> {0:1} p.60
+        +2 <<NOTE_STRUCTURE>> {0:M} p.37
+     */
+    val agncIor: Ior[List[String], Map[String, String]] =
+      node.children.find(_.name == "AGNC").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
+
+    val ignoredContent: Ior[Seq[String], Map[String, String]] = node.children
+      .filterNot(_.name == "AGNC")
+      .map { node =>
+        Ior.Left(Seq(s"Line ${node.lineNumber}: `${node.line}` in source record is not supported"))
+      }
+      .foldLeft(Ior.Right(Map.empty): Ior[Seq[String], Map[String, String]]) {
+        case (result, element) =>
+          result.combine(element)
+      }
+
+    for {
+      agnc <- agncIor
+      _    <- ignoredContent
+    } yield {
+      agnc
+    }
+  }
+
   def readSourRecordBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomSourRecordBlock] = {
     /*
     n @<XREF:SOUR>@ SOUR {1:1}
@@ -55,23 +85,25 @@ class GedcomSourRecordParser @Inject() (
         )
     }
 
-    val titleIor: Ior[List[String], Map[String, String]] =
+    val titleIor: Ior[Seq[String], Map[String, String]] =
       node.children.find(_.name == "TITL").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val abbrIor: Ior[List[String], Map[String, String]] =
+    val abbrIor: Ior[Seq[String], Map[String, String]] =
       node.children.find(_.name == "ABBR").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val rinIor: Ior[List[String], Map[String, String]] =
+    val rinIor: Ior[Seq[String], Map[String, String]] =
       node.children.find(_.name == "RIN").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val refnIor: Ior[List[String], Map[String, String]] =
+    val refnIor: Ior[Seq[String], Map[String, String]] =
       node.children.find(_.name == "REFN").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val authIor: Ior[List[String], Map[String, String]] =
+    val authIor: Ior[Seq[String], Map[String, String]] =
       node.children.find(_.name == "AUTH").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val publIor: Ior[List[String], Map[String, String]] =
+    val publIor: Ior[Seq[String], Map[String, String]] =
       node.children.find(_.name == "PUBL").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val textIor: Ior[List[String], Map[String, String]] =
+    val textIor: Ior[Seq[String], Map[String, String]] =
       node.children.find(_.name == "TEXT").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
+    val dataIor: Ior[Seq[String], Map[String, String]] =
+      node.children.find(_.name == "DATA").fold(Ior.Right(Map.empty))(readDataBlock)
 
     val allTagList =
-      List("TITL", "ABBR", "RIN", "REFN", "AUTH", "PUBL", "TEXT")
+      List("TITL", "ABBR", "RIN", "REFN", "AUTH", "PUBL", "TEXT", "AGNC")
 
     val ignoredContent: Ior[Seq[String], Map[String, String]] = node.children
       .filterNot(child => allTagList.contains(child.name))
@@ -91,6 +123,7 @@ class GedcomSourRecordParser @Inject() (
       auth  <- authIor
       publ  <- publIor
       text  <- textIor
+      data  <- dataIor
       _     <- ignoredContent
     } yield {
       GedcomSourRecordBlock(
@@ -98,7 +131,7 @@ class GedcomSourRecordParser @Inject() (
         "",
         "",
         "",
-        "",
+        data.getOrElse("AGNC", ""),
         auth.getOrElse("AUTH", ""),
         title.getOrElse("TITL", ""),
         abbr.getOrElse("ABBR", ""),
