@@ -82,6 +82,9 @@ class GedcomImportService @Inject() (
     ).on(),
     SQL(
       s"SELECT `AUTO_INCREMENT` INTO @startSourRecord FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_sour_records'"
+    ).on(),
+    SQL(
+      s"SELECT `AUTO_INCREMENT` INTO @startSourCitation FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_sour_citations'"
     ).on()
   )
 
@@ -172,7 +175,7 @@ class GedcomImportService @Inject() (
     val placesWithDivisions = gedcomPlaceParser.readPlaceLineName(placesBlocks)
     val placesSqls          = gedcomPlaceParser.placeBlocks2Sql(placesWithDivisions, base)
 
-    placesSqls ++ indiSqls ++ familySqls ++ sourRecordsSqls
+    placesSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
   }
 
   def convertTree2SQLWarnings(nodes: Seq[GedcomNode], jobId: String): Iterator[String] = {

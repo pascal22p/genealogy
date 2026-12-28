@@ -59,16 +59,16 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                              |(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = , indi_nom = Torture, indi_resn = None, indi_prenom = Pat Smith, indi_id = 13, indi_spfx = , indi_givn = )
                              |(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = , indi_nom = Torture, indi_resn = Some(privacy), indi_prenom = Sandy Privacy, indi_id = 14, indi_spfx = , indi_givn = )
                              |(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = M, indi_nom = Torture, indi_resn = None, indi_prenom = William Joseph, indi_id = 15, indi_spfx = , indi_givn = )""".stripMargin,
-    "rel_familles_indi" -> """(indi_id = 15, familles_id = 1, rela_type = , rela_stat = None)
-                             |(indi_id = 1, familles_id = 2, rela_type = , rela_stat = None)
-                             |(indi_id = 12, familles_id = 3, rela_type = , rela_stat = None)
+    "rel_familles_indi" -> """(indi_id = 1, familles_id = 2, rela_type = , rela_stat = None)
                              |(indi_id = 4, familles_id = 4, rela_type = , rela_stat = None)
                              |(indi_id = 5, familles_id = 4, rela_type = , rela_stat = None)
                              |(indi_id = 6, familles_id = 4, rela_type = , rela_stat = None)
                              |(indi_id = 11, familles_id = 5, rela_type = , rela_stat = None)
-                             |(indi_id = 14, familles_id = 5, rela_type = , rela_stat = None)
+                             |(indi_id = 12, familles_id = 3, rela_type = , rela_stat = None)
+                             |(indi_id = 12, familles_id = 7, rela_type = , rela_stat = None)
                              |(indi_id = 13, familles_id = 6, rela_type = , rela_stat = None)
-                             |(indi_id = 12, familles_id = 7, rela_type = , rela_stat = None)""".stripMargin,
+                             |(indi_id = 14, familles_id = 5, rela_type = , rela_stat = None)
+                             |(indi_id = 15, familles_id = 1, rela_type = , rela_stat = None)""".stripMargin,
     "rel_indi_events" -> """(indi_id = 1, events_tag = BIRT, events_attestation = None, events_details_id = 1, timestamp = xxxx-xx-xx xx:xx:xx)
                            |(indi_id = 1, events_tag = DEAT, events_attestation = None, events_details_id = 2, timestamp = xxxx-xx-xx xx:xx:xx)
                            |(indi_id = 2, events_tag = BIRT, events_attestation = None, events_details_id = 3, timestamp = xxxx-xx-xx xx:xx:xx)
@@ -190,7 +190,7 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                                 |(place_id = Some(6), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 15 FEB 2000, events_details_descriptor = , events_details_id = 58, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = ABT 1930, events_details_descriptor = , events_details_id = 59, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = INT 1995 (from estimated age), events_details_descriptor = , events_details_id = 60, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
-                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 31 DEC 1997, events_details_descriptor = , events_details_id = 61, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )""".stripMargin,
+                                |(place_id = Some(4), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 31 DEC 1997, events_details_descriptor = , events_details_id = 61, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )""".stripMargin,
     "genea_familles" -> """(familles_resn = None, familles_husb = Some(1), familles_refn = , familles_refn_type = , familles_wife = Some(2), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 1)
                           |(familles_resn = None, familles_husb = None, familles_refn = , familles_refn_type = , familles_wife = Some(6), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 2)
                           |(familles_resn = None, familles_husb = None, familles_refn = , familles_refn_type = , familles_wife = Some(3), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 3)
@@ -209,7 +209,46 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                               |Here is a new line in this field, sour_records_agnc = Responsible agency for data in this source, sour_records_rin = 1, sour_records_timestamp = xxxx-xx-xx xx:xx:xx, sour_records_auth = Author or Authorss of this Source using multiple lines if necessary.
                               |Here is a new line in this field)
                               |(sour_records_id = 2, repo_medi = , sour_records_abbr = What I Know About GEDCOM, sour_records_title = All I Know About GEDCOM, I Learned on the Internet, repo_caln = , repo_id = None, base = 1, sour_records_publ = , sour_records_agnc = , sour_records_rin = 2, sour_records_timestamp = xxxx-xx-xx xx:xx:xx, sour_records_auth = Second Source Author)""".stripMargin,
-    "genea_infos" -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
+    "rel_events_sources" -> """(events_details_id = 19, sour_citations_id = 1)
+                              |(events_details_id = 20, sour_citations_id = 2)
+                              |(events_details_id = 21, sour_citations_id = 3)
+                              |(events_details_id = 22, sour_citations_id = 4)
+                              |(events_details_id = 23, sour_citations_id = 5)
+                              |(events_details_id = 24, sour_citations_id = 6)
+                              |(events_details_id = 25, sour_citations_id = 7)
+                              |(events_details_id = 26, sour_citations_id = 8)
+                              |(events_details_id = 27, sour_citations_id = 9)
+                              |(events_details_id = 28, sour_citations_id = 10)
+                              |(events_details_id = 29, sour_citations_id = 11)
+                              |(events_details_id = 30, sour_citations_id = 12)
+                              |(events_details_id = 31, sour_citations_id = 13)
+                              |(events_details_id = 32, sour_citations_id = 14)
+                              |(events_details_id = 33, sour_citations_id = 15)
+                              |(events_details_id = 34, sour_citations_id = 16)
+                              |(events_details_id = 35, sour_citations_id = 17)
+                              |(events_details_id = 36, sour_citations_id = 18)
+                              |(events_details_id = 37, sour_citations_id = 19)
+                              |(events_details_id = 38, sour_citations_id = 20)
+                              |(events_details_id = 39, sour_citations_id = 21)
+                              |(events_details_id = 40, sour_citations_id = 22)
+                              |(events_details_id = 42, sour_citations_id = 23)
+                              |(events_details_id = 43, sour_citations_id = 24)
+                              |(events_details_id = 44, sour_citations_id = 25)
+                              |(events_details_id = 45, sour_citations_id = 26)
+                              |(events_details_id = 46, sour_citations_id = 27)
+                              |(events_details_id = 47, sour_citations_id = 28)
+                              |(events_details_id = 48, sour_citations_id = 29)
+                              |(events_details_id = 49, sour_citations_id = 30)
+                              |(events_details_id = 50, sour_citations_id = 31)
+                              |(events_details_id = 51, sour_citations_id = 32)
+                              |(events_details_id = 52, sour_citations_id = 33)
+                              |(events_details_id = 53, sour_citations_id = 34)
+                              |(events_details_id = 54, sour_citations_id = 35)
+                              |(events_details_id = 55, sour_citations_id = 36)
+                              |(events_details_id = 56, sour_citations_id = 37)
+                              |(events_details_id = 61, sour_citations_id = 38)""".stripMargin,
+    "genea_sour_citations" -> """(sour_citations_even = , sour_citations_data_dates = , sour_citations_even_role = , sour_citations_data_text = , base = 1, sour_citations_subm = , sour_citations_quay = Some(true), sour_citations_page = 42, sour_citations_id = 1, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)""",
+    "genea_infos"          -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
   )
 
   "gedcom2sql" must {
@@ -260,7 +299,7 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
 
             tables.map { t =>
               val rows =
-                SQL(s"SELECT * FROM `$t`")
+                SQL(s"SELECT * FROM `$t` ORDER BY 1, 2")
                   .as(rowParser.*)
 
               val parsedRows = rows
@@ -283,8 +322,16 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
       } yield result).futureValue
 
       result.foreach { (key, value) =>
+        val expected = expectedOutput.getOrElse(key, "").split("\n")
+        val actual   = value.split("\n")
+
         withClue(s" in table $key") {
-          value mustBe expectedOutput.getOrElse(key, "")
+          actual.zip(expected).zipWithIndex.foreach {
+            case ((actualLine, expectedLine), index) =>
+              withClue(s" at line ${index + 1}:\nactual:   $actualLine\nexpected: $expectedLine\n") {
+                actualLine mustBe expectedLine
+              }
+          }
         }
       }
     }

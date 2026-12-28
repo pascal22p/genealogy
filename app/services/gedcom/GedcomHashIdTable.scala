@@ -16,11 +16,12 @@ class GedcomHashIdTable @Inject() () {
   private val sourRecordHashMap: TrieMap[String, TrieMap[String, Int]] = TrieMap[String, TrieMap[String, Int]]()
   private val jobInProgress: TrieMap[String, Seq[(Instant, String)]]   = TrieMap[String, Seq[(Instant, String)]]()
 
-  private val individualCounter: TrieMap[String, AtomicInteger] = TrieMap[String, AtomicInteger]()
-  private val familyCounter: TrieMap[String, AtomicInteger]     = TrieMap[String, AtomicInteger]()
-  private val placeCounter: TrieMap[String, AtomicInteger]      = TrieMap[String, AtomicInteger]()
-  private val sourRecordCounter: TrieMap[String, AtomicInteger] = TrieMap[String, AtomicInteger]()
-  private val eventCounter: TrieMap[String, AtomicInteger]      = TrieMap[String, AtomicInteger]()
+  private val individualCounter: TrieMap[String, AtomicInteger]   = TrieMap[String, AtomicInteger]()
+  private val familyCounter: TrieMap[String, AtomicInteger]       = TrieMap[String, AtomicInteger]()
+  private val placeCounter: TrieMap[String, AtomicInteger]        = TrieMap[String, AtomicInteger]()
+  private val sourRecordCounter: TrieMap[String, AtomicInteger]   = TrieMap[String, AtomicInteger]()
+  private val sourCitationCounter: TrieMap[String, AtomicInteger] = TrieMap[String, AtomicInteger]()
+  private val eventCounter: TrieMap[String, AtomicInteger]        = TrieMap[String, AtomicInteger]()
 
   def clearAllData(jobId: String): Unit = {
     individualHashMap.get(jobId).foreach(_.clear())
@@ -113,6 +114,11 @@ class GedcomHashIdTable @Inject() () {
 
   def getEventId(jobId: String): Int =
     eventCounter
+      .getOrElseUpdate(jobId, AtomicInteger(-1))
+      .incrementAndGet()
+
+  def getSourCitationId(jobId: String): Int =
+    sourCitationCounter
       .getOrElseUpdate(jobId, AtomicInteger(-1))
       .incrementAndGet()
 }

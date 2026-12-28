@@ -15,36 +15,6 @@ class GedcomSourRecordParser @Inject() (
     gedcomHashIdTable: GedcomHashIdTable
 ) {
 
-  def readDataBlock(node: GedcomNode): Ior[Seq[String], Map[String, String]] = {
-    /*
-      +1 DATA {0:1}
-        +2 EVEN <EVENTS_RECORDED> {0:M} p.50
-        +3 DATE <DATE_PERIOD> {0:1} p.46
-        +3 PLAC <SOURCE_JURISDICTION_PLACE> {0:1} p.62
-        +2 AGNC <RESPONSIBLE_AGENCY> {0:1} p.60
-        +2 <<NOTE_STRUCTURE>> {0:M} p.37
-     */
-    val agncIor: Ior[List[String], Map[String, String]] =
-      node.children.find(_.name == "AGNC").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-
-    val ignoredContent: Ior[Seq[String], Map[String, String]] = node.children
-      .filterNot(_.name == "AGNC")
-      .map { node =>
-        Ior.Left(Seq(s"Line ${node.lineNumber}: `${node.line}` in source record is not supported"))
-      }
-      .foldLeft(Ior.Right(Map.empty): Ior[Seq[String], Map[String, String]]) {
-        case (result, element) =>
-          result.combine(element)
-      }
-
-    for {
-      agnc <- agncIor
-      _    <- ignoredContent
-    } yield {
-      agnc
-    }
-  }
-
   def readSourRecordBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomSourRecordBlock] = {
     /*
     n @<XREF:SOUR>@ SOUR {1:1}
@@ -99,11 +69,10 @@ class GedcomSourRecordParser @Inject() (
       node.children.find(_.name == "PUBL").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
     val textIor: Ior[Seq[String], Map[String, String]] =
       node.children.find(_.name == "TEXT").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val dataIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "DATA").fold(Ior.Right(Map.empty))(readDataBlock)
+    val dataIor = gedcomCommonParser.readChildren(node.children.find(_.name == "DATA"), Set("AGNC"))
 
     val allTagList =
-      List("TITL", "ABBR", "RIN", "REFN", "AUTH", "PUBL", "TEXT", "AGNC")
+      List("TITL", "ABBR", "RIN", "REFN", "AUTH", "PUBL", "TEXT", "DATA")
 
     val ignoredContent: Ior[Seq[String], Map[String, String]] = node.children
       .filterNot(child => allTagList.contains(child.name))

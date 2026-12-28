@@ -1,0 +1,230 @@
+package services.gedcom
+
+import scala.concurrent.ExecutionContext
+import scala.concurrent.ExecutionContext.global
+
+import cats.data.Ior
+import models.gedcom.GedcomEventBlock
+import models.gedcom.GedcomFamilyBlock
+import models.gedcom.GedcomNode
+import models.gedcom.GedcomPlaceBlock
+import models.gedcom.GedcomSourCitationBlock
+import repositories.JourneyCacheRepository
+import testUtils.BaseSpec
+
+class GedcomFamilyParserSpec extends BaseSpec {
+
+  given ExecutionContext = global
+
+  val mockJourneyCacheRepository: JourneyCacheRepository = mock[JourneyCacheRepository]
+  val gedcomCommonParser                                 = new GedcomCommonParser
+  val gedcomHashIdTable                                  = new GedcomHashIdTable
+  val gedcomSourCitationParser                           = new GedcomSourCitationParser(gedcomCommonParser)
+  val gedcomPlaceParser: GedcomPlaceParser               =
+    new GedcomPlaceParser(gedcomHashIdTable, mockJourneyCacheRepository)
+  val gedcomEventParser =
+    new GedcomEventParser(gedcomSourCitationParser, gedcomHashIdTable, gedcomPlaceParser)
+
+  val sut = new GedcomFamilyParser(
+    gedcomCommonParser,
+    gedcomHashIdTable,
+    gedcomEventParser
+  )
+
+  "readFamilyBlock" must {
+
+    "parse a FAM structure with no warning" in {
+      /*
+      """0 @F1@ FAM
+         |1 HUSB @I1@
+         |1 WIFE @I2@
+         |1 CHIL @I3@
+         |1 MARR
+         |2 DATE 1 JAN 1900
+         |2 PLAC London
+         |""".stripMargin
+       */
+
+      val input = GedcomNode(
+        "FAM",
+        "0 @F1@ FAM",
+        0,
+        0,
+        Some("F1"),
+        None,
+        List(
+          GedcomNode("HUSB", "1 HUSB @I1@", 1, 1, Some("I1"), None, List()),
+          GedcomNode("WIFE", "1 WIFE @I2@", 2, 1, Some("I2"), None, List()),
+          GedcomNode("CHIL", "1 CHIL @I3@", 3, 1, Some("I3"), None, List()),
+          GedcomNode(
+            "MARR",
+            "1 MARR",
+            4,
+            1,
+            None,
+            None,
+            List(
+              GedcomNode("DATE", "2 DATE 1 JAN 1900", 5, 2, None, Some("1 JAN 1900"), List()),
+              GedcomNode("PLAC", "2 PLAC London", 6, 2, None, Some("London"), List()),
+              GedcomNode(
+                "SOUR",
+                "3 SOUR @S1@",
+                4,
+                3,
+                Some("S1"),
+                None,
+                List(
+                  GedcomNode("PAGE", "4 PAGE Page", 5, 4, None, Some("Page"), List()),
+                  GedcomNode(
+                    "EVEN",
+                    "4 EVEN Even",
+                    6,
+                    4,
+                    None,
+                    Some("Even"),
+                    List(GedcomNode("ROLE", "5 ROLE Role", 7, 5, None, Some("Role"), List()))
+                  ),
+                  GedcomNode(
+                    "DATA",
+                    "4 DATA",
+                    7,
+                    4,
+                    None,
+                    None,
+                    List(
+                      GedcomNode("DATE", "5 DATE 13 JUL 1776", 8, 5, None, Some("13 JUL 1776"), List()),
+                      GedcomNode(
+                        "TEXT",
+                        "5 TEXT Some text",
+                        9,
+                        5,
+                        None,
+                        Some("Some text"),
+                        List(
+                          GedcomNode(
+                            "CONT",
+                            "6 CONT More text on new line",
+                            10,
+                            6,
+                            None,
+                            Some("More text on new line"),
+                            List()
+                          )
+                        )
+                      )
+                    )
+                  ),
+                  GedcomNode("QUAY", "Page", 11, 5, None, Some("3"), List())
+                )
+              )
+            )
+          )
+        )
+      )
+
+      val expected = Ior.Both(
+        List(),
+        GedcomFamilyBlock(
+          id = 0,
+          wife = Some(0),
+          husb = Some(1),
+          children = Set(2),
+          events = Seq(
+            GedcomEventBlock(
+              "MARR",
+              "1 JAN 1900",
+              Some(GedcomPlaceBlock(id = 0, placeLine = "London", Map.empty, None, None, None)),
+              Seq(
+                GedcomSourCitationBlock(
+                  "S1",
+                  "Page",
+                  "Even",
+                  "Role",
+                  "13 JUL 1776",
+                  "Some text\nMore text on new line",
+                  Some(3),
+                  ""
+                )
+              )
+            )
+          ),
+          resn = None
+        )
+      )
+
+      val result = sut.readFamilyBlock(input, "jobId")
+      result mustBe expected
+    }
+
+    "return a warning for an unsupported family tag" in {
+      val input = GedcomNode(
+        "FAM",
+        "0 @F1@ FAM",
+        0,
+        0,
+        Some("F1"),
+        None,
+        List(
+          GedcomNode("NCHI", "1 NCHI 1", 1, 1, None, Some("1"), List())
+        )
+      )
+
+      val expected = Ior.Both(
+        List("Line 1: `1 NCHI 1` in family is not supported"),
+        GedcomFamilyBlock(
+          id = 0,
+          wife = None,
+          husb = None,
+          children = Set.empty,
+          events = Seq.empty,
+          resn = None
+        )
+      )
+
+      val result = sut.readFamilyBlock(input, "jobId")
+      result mustBe expected
+    }
+
+    "return a warning when a family event contains an unsupported tag" in {
+      val input = GedcomNode(
+        "FAM",
+        "0 @F1@ FAM",
+        0,
+        0,
+        Some("F1"),
+        None,
+        List(
+          GedcomNode(
+            "MARR",
+            "1 MARR",
+            1,
+            1,
+            None,
+            None,
+            List(
+              GedcomNode("DATE", "2 DATE 1 JAN 1900", 2, 2, None, Some("1 JAN 1900"), List()),
+              GedcomNode("NOTE", "2 NOTE Not supported", 3, 2, None, Some("Not supported"), List())
+            )
+          )
+        )
+      )
+
+      val expected = Ior.Both(
+        List("Line 3: `2 NOTE Not supported` in event is not supported"),
+        GedcomFamilyBlock(
+          id = 0,
+          wife = None,
+          husb = None,
+          children = Set.empty,
+          events = Seq(
+            GedcomEventBlock("MARR", "1 JAN 1900", None, Seq.empty)
+          ),
+          resn = None
+        )
+      )
+
+      val result = sut.readFamilyBlock(input, "jobId")
+      result mustBe expected
+    }
+  }
+}

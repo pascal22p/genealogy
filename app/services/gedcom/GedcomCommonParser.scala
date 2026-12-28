@@ -157,6 +157,22 @@ class GedcomCommonParser @Inject() () {
     else Ior.Right(result)
   }
 
+  def readChildren(parent: Option[GedcomNode], supported: Set[String]): Ior[List[String], Map[String, String]] =
+    parent.toList
+      .flatMap(node => node.children.toList.map(child => (node.name, child)))
+      .foldLeft(Ior.right[List[String], Map[String, String]](Map.empty)) {
+        case (result, (parentName, child)) if result.right.exists(_.contains(child.name)) =>
+          val warning = s"Line ${child.lineNumber}: `${child.line}` in $parentName is repeated and has been ignored"
+          result.combine(Ior.Both(List(warning), Map.empty[String, String]))
+
+        case (result, (_, child)) if supported.contains(child.name) =>
+          result.combine(readTagContent(child))
+
+        case (result, (parentName, child)) =>
+          val warning = s"Line ${child.lineNumber}: `${child.line}` in $parentName is not supported"
+          result.combine(Ior.Both(List(warning), Map.empty[String, String]))
+      }
+
   def failWithException(lineNumber: Int, line: String, reason: String): Nothing =
     throw new RuntimeException(s"line $lineNumber: `$line` $reason")
 
