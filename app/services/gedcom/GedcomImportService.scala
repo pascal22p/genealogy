@@ -17,6 +17,7 @@ import config.AppConfig
 import models.gedcom.GedcomFamilyBlock
 import models.gedcom.GedcomNode
 import models.gedcom.GedcomPlaceBlock
+import models.gedcom.GedcomSourRecordBlock
 import models.AuthenticatedRequest
 import models.DatabaseExecutionContext
 import play.api.db.Database
@@ -26,6 +27,7 @@ class GedcomImportService @Inject() (
     gedcomCommonParser: GedcomCommonParser,
     gedcomIndividualParser: GedcomIndividualParser,
     gedcomFamilyParser: GedcomFamilyParser,
+    gedcomSourRecordParser: GedcomSourRecordParser,
     gedcomEventParser: GedcomEventParser,
     gedcomPlaceParser: GedcomPlaceParser,
     gedcomHashIdTable: GedcomHashIdTable,
@@ -95,6 +97,12 @@ class GedcomImportService @Inject() (
         .flatMap(node => gedcomFamilyParser.readFamilyBlock(node, jobId).right.map(fam => fam.id -> fam))
     )
 
+    val sourRecords: TrieMap[Int, GedcomSourRecordBlock] = TrieMap.from(
+      nodes
+        .filter(_.name == "SOUR")
+        .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).right.map(sour => sour.id -> sour))
+    )
+
     Await.result(
       Future.traverse(indis) { indi =>
         Future {
@@ -151,13 +159,17 @@ class GedcomImportService @Inject() (
           Iterator.single(gedcomFamilyParser.gedcomChildren2Sql(families)) ++
           gedcomEventParser.gedcomFamilyEventBlock2Sql(families, base, jobId)
       }
+    val sourRecordsSqls =
+      sourRecords.values.iterator.grouped(100).flatMap { sourRecords =>
+        Iterator.single(gedcomSourRecordParser.gedcomSourRecordBlock2Sql(sourRecords, base))
+      }
 
     val placesBlocks: Seq[GedcomPlaceBlock] =
       indis.flatMap(_.events.map(_.place)).flatten ++ families.flatMap(_._2.events.map(_.place)).flatten
     val placesWithDivisions = gedcomPlaceParser.readPlaceLineName(placesBlocks)
     val placesSqls          = gedcomPlaceParser.placeBlocks2Sql(placesWithDivisions, base)
 
-    placesSqls ++ indiSqls ++ familySqls
+    placesSqls ++ indiSqls ++ familySqls ++ sourRecordsSqls
   }
 
   def convertTree2SQLWarnings(nodes: Seq[GedcomNode], jobId: String): Iterator[String] = {

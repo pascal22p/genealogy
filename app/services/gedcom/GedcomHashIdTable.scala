@@ -13,11 +13,13 @@ class GedcomHashIdTable @Inject() () {
   private val individualHashMap: TrieMap[String, TrieMap[String, Int]] = TrieMap[String, TrieMap[String, Int]]()
   private val familyHashMap: TrieMap[String, TrieMap[String, Int]]     = TrieMap[String, TrieMap[String, Int]]()
   private val placeHashMap: TrieMap[String, TrieMap[String, Int]]      = TrieMap[String, TrieMap[String, Int]]()
+  private val sourRecordHashMap: TrieMap[String, TrieMap[String, Int]] = TrieMap[String, TrieMap[String, Int]]()
   private val jobInProgress: TrieMap[String, Seq[(Instant, String)]]   = TrieMap[String, Seq[(Instant, String)]]()
 
   private val individualCounter: TrieMap[String, AtomicInteger] = TrieMap[String, AtomicInteger]()
   private val familyCounter: TrieMap[String, AtomicInteger]     = TrieMap[String, AtomicInteger]()
   private val placeCounter: TrieMap[String, AtomicInteger]      = TrieMap[String, AtomicInteger]()
+  private val sourRecordCounter: TrieMap[String, AtomicInteger] = TrieMap[String, AtomicInteger]()
   private val eventCounter: TrieMap[String, AtomicInteger]      = TrieMap[String, AtomicInteger]()
 
   def clearAllData(jobId: String): Unit = {
@@ -29,6 +31,7 @@ class GedcomHashIdTable @Inject() () {
     individualCounter.remove(jobId)
     familyCounter.remove(jobId)
     placeCounter.remove(jobId)
+    sourRecordCounter.remove(jobId)
     ()
   }
 
@@ -84,6 +87,22 @@ class GedcomHashIdTable @Inject() () {
         case None           =>
           val id =
             placeCounter
+              .getOrElseUpdate(jobId, AtomicInteger(-1))
+              .incrementAndGet()
+          Some(id)
+      }
+      .get
+  }
+
+  @SuppressWarnings(Array("org.wartremover.warts.OptionPartial"))
+  def getSourRecordIdFromString(jobId: String, stringId: String): Int = {
+    val map = sourRecordHashMap.getOrElseUpdate(jobId, TrieMap.empty)
+    map
+      .updateWith(stringId) {
+        case Some(existing) => Some(existing)
+        case None           =>
+          val id =
+            sourRecordCounter
               .getOrElseUpdate(jobId, AtomicInteger(-1))
               .incrementAndGet()
           Some(id)
