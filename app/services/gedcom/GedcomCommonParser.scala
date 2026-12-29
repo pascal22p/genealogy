@@ -23,7 +23,7 @@ class GedcomCommonParser @Inject() () {
 
   @SuppressWarnings(Array("org.wartremover.warts.While"))
   def getBlocks(gedcomString: Iterator[String], level: Int = 0): Iterator[(Int, Vector[String])] = {
-    Iterator.unfold(gedcomString.map(_.stripLeading()).zipWithIndex.buffered) { it =>
+    Iterator.unfold(gedcomString.map(_.stripLeading()).zip(Iterator.from(1)).buffered) { it =>
       while (it.hasNext && it.head._1.trim.isEmpty) {
         it.next()
         ()
@@ -114,7 +114,7 @@ class GedcomCommonParser @Inject() () {
         }
         if (block.tail.nonEmpty) {
           val subTree: Seq[GedcomNode] =
-            getListNodes(block.tail.iterator, level + 1, lineNumber + rootLineNumber + 1).toSeq
+            getListNodes(block.tail.iterator, level + 1, lineNumber + rootLineNumber).toSeq
           GedcomNode(
             line = head,
             lineNumber = lineNumber + rootLineNumber,

@@ -134,7 +134,8 @@ class GedcomIndividualParser @Inject() (
 
       val fieldsIor = gedcomCommonParser.readChildren(
         Some(node),
-        supported = Set("NPFX", "GIVN", "NICK", "SPFX", "NSFX", "SURN")
+        supported = Set("NPFX", "GIVN", "NICK", "SPFX", "NSFX", "SURN"),
+        handledElsewhere = Set("CONC", "CONT")
       )
 
       for {

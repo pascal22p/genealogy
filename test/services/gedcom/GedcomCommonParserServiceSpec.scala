@@ -10,8 +10,7 @@ class GedcomCommonParserServiceSpec extends BaseSpec {
 
   "getBlocks" must {
     "works" in {
-      val input = """
-                    |0 HEAD
+      val input = """0 HEAD
                     |0 @I1@ INDI
                     |1 NAME First1 /Name1/
                     |0 @I2@ INDI
@@ -36,7 +35,7 @@ class GedcomCommonParserServiceSpec extends BaseSpec {
     "parse a single line" in {
       val input = "1 NAME First2 /Name2/".linesIterator
 
-      val expected = Seq((0, Vector("1 NAME First2 /Name2/")))
+      val expected = Seq((1, Vector("1 NAME First2 /Name2/")))
 
       val result = sut.getBlocks(input, 1).toSeq
       result mustBe expected
@@ -48,15 +47,14 @@ class GedcomCommonParserServiceSpec extends BaseSpec {
       val exception = intercept[RuntimeException] {
         sut.getBlocks(input, 2).toSeq
       }
-      exception.getMessage mustBe "Expected block start level 2 at line 0, found: 1 NAME First2 /Name2/"
+      exception.getMessage mustBe "Expected block start level 2 at line 1, found: 1 NAME First2 /Name2/"
     }
   }
 
   "getListNodes" must {
     "works" in {
       val input =
-        """
-          |0 HEAD
+        """0 HEAD
           |0 @I1@ INDI
           |1 NAME First1 /Name1/
           |0 @I2@ INDI
@@ -142,7 +140,7 @@ class GedcomCommonParserServiceSpec extends BaseSpec {
       val input =
         "1 BIRT".linesIterator
 
-      val expected: Seq[GedcomNode] = Seq(GedcomNode("BIRT", "1 BIRT", 0, 1, None, None, List()))
+      val expected: Seq[GedcomNode] = Seq(GedcomNode("BIRT", "1 BIRT", 1, 1, None, None, List()))
 
       val result = sut.getListNodes(input, 1).toSeq
       result mustBe expected
@@ -150,6 +148,19 @@ class GedcomCommonParserServiceSpec extends BaseSpec {
   }
 
   "readChildren" must {
+    "skip children handled elsewhere without warning" in {
+      val parent = sut
+        .getListNodes("""0 @S1@ SOUR
+                        |1 TITL A title
+                        |1 DATA""".stripMargin.linesIterator)
+        .toSeq
+        .head
+
+      val result = sut.readChildren(Some(parent), Set("TITL"), handledElsewhere = Set("DATA"))
+
+      result mustBe Ior.Right(Map("TITL" -> "A title"))
+    }
+
     "warn about repeated and unsupported children" in {
       val parent = GedcomNode(
         name = "BIRT",
