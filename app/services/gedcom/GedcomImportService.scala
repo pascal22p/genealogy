@@ -50,10 +50,14 @@ class GedcomImportService @Inject() (
 
         sqlStatements.zipWithIndex.foldLeft(0) {
           case (result, (sql, idx)) =>
-            if (idx <= 10000 && idx % 1000 == 0) {
-              gedcomHashIdTable.updateJobStatus(jobId, s"$idx sql statements executed"): Unit
-            }
-            if (idx > 10000 && idx % 10000 == 0) {
+            val step =
+              if (idx <= 1) 1
+              else if (idx <= 100) 10
+              else if (idx <= 1000) 100
+              else if (idx <= 10000) 1000
+              else 10000
+
+            if (idx % step == 0) {
               gedcomHashIdTable.updateJobStatus(jobId, s"$idx sql statements executed"): Unit
             }
             sql.execute().sum + result
@@ -88,7 +92,7 @@ class GedcomImportService @Inject() (
     ).on()
   )
 
-  val commitTransaction: Iterator[SimpleSql[Row]] = Iterator(SQL("COMMIT;").on())
+  def commitTransaction: Iterator[SimpleSql[Row]] = Iterator(SQL("COMMIT;").on())
 
   def convertTree2SQL(nodes: Seq[GedcomNode], base: Int, jobId: String)(
       implicit request: AuthenticatedRequest[?]
