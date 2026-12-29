@@ -260,40 +260,64 @@ final class UpdateSqlQueries @Inject() (db: Database, databaseExecutionContext: 
 
   }(using databaseExecutionContext)
 
+  // Link tables, deleted first: (link table, link column, parent table, parent key)
+  private val linkTables = Seq(
+    ("rel_alias", "alias1", "genea_individuals", "indi_id"),
+    ("rel_asso_indi", "indi_id1", "genea_individuals", "indi_id"),
+    ("rel_asso_events", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_asso_familles", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_familles_indi", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_indi_attributes", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_indi_events", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_indi_multimedia", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_indi_notes", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_indi_refn", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_indi_sources", "indi_id", "genea_individuals", "indi_id"),
+    ("rel_familles_events", "familles_id", "genea_familles", "familles_id"),
+    ("rel_familles_multimedia", "familles_id", "genea_familles", "familles_id"),
+    ("rel_familles_notes", "familles_id", "genea_familles", "familles_id"),
+    ("rel_familles_sources", "familles_id", "genea_familles", "familles_id"),
+    ("rel_events_multimedia", "events_details_id", "genea_events_details", "events_details_id"),
+    ("rel_events_notes", "events_details_id", "genea_events_details", "events_details_id"),
+    ("rel_events_sources", "events_details_id", "genea_events_details", "events_details_id"),
+    ("rel_sour_citations_multimedia", "sour_citations_id", "genea_sour_citations", "sour_citations_id"),
+    ("rel_sour_citations_notes", "sour_citations_id", "genea_sour_citations", "sour_citations_id"),
+    ("rel_sour_records_notes", "sour_records_id", "genea_sour_records", "sour_records_id"),
+    ("rel_multimedia_notes", "media_id", "genea_multimedia", "media_id"),
+    ("rel_place_notes", "place_id", "genea_place", "place_id"),
+    ("rel_repo_notes", "repo_id", "genea_repository", "repo_id")
+  )
+
+  // Order matters: a source record references its repository
+  private val baseTables = Seq(
+    "genea_address",
+    "genea_download",
+    "genea_multimedia",
+    "genea_notes",
+    "genea_place",
+    "genea_refn",
+    "genea_sour_citations",
+    "genea_sour_records",
+    "genea_repository",
+    "genea_events_details",
+    "genea_familles",
+    "genea_individuals"
+  )
+
   def emptyDatabase(id: Int): Future[Int] = Future {
     db.withTransaction { implicit conn =>
-      SQL("""DELETE rfi
-            |FROM rel_familles_indi AS rfi
-            |JOIN genea_individuals AS gi
-            |  ON gi.indi_id = rfi.indi_id
-            |WHERE gi.base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE rie
-              |FROM rel_indi_events AS rie
-              |JOIN genea_individuals AS gi
-              |  ON gi.indi_id = rie.indi_id
-              |WHERE gi.base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE rae
-              |FROM rel_asso_events AS rae
-              |JOIN genea_individuals AS gi
-              |  ON gi.indi_id = rae.indi_id
-              |WHERE gi.base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE raf
-              |FROM rel_asso_familles AS raf
-              |JOIN genea_individuals AS gi
-              |  ON gi.indi_id = raf.indi_id
-              |WHERE gi.base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_address WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_download WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_multimedia WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_notes WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_place WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_refn WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_repository WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_sour_citations WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_sour_records WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_events_details WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_familles WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate() +
-        SQL("""DELETE FROM genea_individuals WHERE Base = {id}""".stripMargin).on("id" -> id).executeUpdate()
+      val deletedLinks = linkTables.map {
+        case (link, column, parent, key) =>
+          SQL(s"""DELETE l
+                 |FROM $link AS l
+                 |JOIN $parent AS p
+                 |  ON p.$key = l.$column
+                 |WHERE p.base = {id}""".stripMargin).on("id" -> id).executeUpdate()
+      }.sum
+
+      deletedLinks + baseTables.map { table =>
+        SQL(s"DELETE FROM $table WHERE base = {id}").on("id" -> id).executeUpdate()
+      }.sum
     }
   }(using databaseExecutionContext)
 

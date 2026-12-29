@@ -15,6 +15,7 @@ import models.journeyCache.JourneyId.ImportGedcom
 import models.journeyCache.UserAnswersKey.*
 import models.AuthenticatedRequest
 import models.GenealogyDatabase
+import models.LoggingWithRequest
 import play.api.i18n.*
 import play.api.mvc.*
 import queries.InsertSqlQueries
@@ -37,7 +38,8 @@ class CheckYourAnswersController @Inject() (
     val controllerComponents: ControllerComponents
 )(implicit ec: ExecutionContext)
     extends BaseController
-    with I18nSupport {
+    with I18nSupport
+    with LoggingWithRequest {
 
   def checkYourAnswersImportGedcom: Action[AnyContent] = authJourney.authWithAdminRight.async {
     implicit request: AuthenticatedRequest[AnyContent] =>
@@ -115,7 +117,9 @@ class CheckYourAnswersController @Inject() (
             Redirect(controllers.gedcom.routes.ImportGedcomController.showStatus(jobId))
           }).recover {
             case NonFatal(error) =>
-              gedcomHashIdTable.updateJobStatus(jobId, error.getMessage)
+              logger.error(s"GEDCOM import $jobId of file $sanitise failed", error)
+              val reason = Option(error.getMessage).getOrElse(error.getClass.getSimpleName)
+              gedcomHashIdTable.updateJobStatus(jobId, s"Import failed: $reason")
               throw error
           }
           Future.successful(Redirect(controllers.gedcom.routes.ImportGedcomController.showStatus(jobId)))
