@@ -315,6 +315,21 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
       val result = sut.readIndiBlock(input, "jobId")
       result mustBe expected
     }
+
+    "fail when the xref is missing" in {
+      val error = intercept[RuntimeException](read("0 INDI"))
+      error.getMessage mustBe "line 1: `0 INDI` xref is missing"
+    }
+
+    "fail when the tag is not FAM" in {
+      val error = intercept[RuntimeException](read("0 @N1@ NOTE"))
+      error.getMessage mustBe "line 1: `0 @N1@ NOTE` tag name is invalid INDI is expected"
+    }
+
+    "fail when the tag is not FAM and there is no xref" in {
+      val error = intercept[RuntimeException](read("0 NOTE"))
+      error.getMessage mustBe "line 1: `0 NOTE` tag name is invalid INDI is expected and xref is missing"
+    }
   }
 
 }

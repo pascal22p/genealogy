@@ -4,7 +4,7 @@ object Constants {
 
   val maxSampleSize = 100
 
-  val individualsEvents = List(
+  val individualsEvents: List[String] = List(
     "BIRT",
     "CHR",
     "DEAT",

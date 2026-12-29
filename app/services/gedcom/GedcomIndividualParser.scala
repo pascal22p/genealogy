@@ -59,7 +59,7 @@ class GedcomIndividualParser @Inject() (
     val fieldsIor = gedcomCommonParser.readChildren(
       Some(node),
       supported = Set("RESN", "SEX"),
-      handledElsewhere = Set("FAMS", "FAMC", "NAME", "FAMS", "FAMC") ++ Constants.individualsEvents.toSet
+      handledElsewhere = Set("FAMS", "FAMC", "NAME") ++ Constants.individualsEvents.toSet
     )
 
     val eventsIor: Ior[Seq[String], List[GedcomEventBlock]] = node.children
