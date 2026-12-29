@@ -42,9 +42,10 @@ class GedcomSourRecordParserSpec extends BaseSpec {
 
       val result = warnings(gedcom)
       result must have size 2
-      result.head must include("1 REPO @R1@")
-      result.head must include("in source record is not supported")
-      result(1) must include("1 NOTE a note")
+      warnings(gedcom) mustBe Seq(
+        "Line 3: `1 REPO @R1@` in SOUR is not supported",
+        "Line 4: `1 NOTE a note` in SOUR is not supported"
+      )
     }
 
     "warn about unsupported tags under DATA and keep AGNC" in {
@@ -60,6 +61,26 @@ class GedcomSourRecordParserSpec extends BaseSpec {
       result must have size 1
       result.head must include("2 EVEN BIRT")
       result.head must include("in DATA is not supported")
+    }
+
+    "not warn about DATA when it only holds AGNC" in {
+      val gedcom =
+        """0 @S1@ SOUR
+          |1 DATA
+          |2 AGNC An agency"""
+
+      read(gedcom).right.map(_.dataAgnc) mustBe Some("An agency")
+      warnings(gedcom) mustBe empty
+    }
+
+    "warn about a repeated tag and keep the first value" in {
+      val gedcom =
+        """0 @S1@ SOUR
+          |1 TITL First
+          |1 TITL Second"""
+
+      read(gedcom).right.map(_.title) mustBe Some("First")
+      warnings(gedcom) mustBe Seq("Line 3: `1 TITL Second` in SOUR is repeated and has been ignored")
     }
 
     "warn when a supported tag has no content" in {

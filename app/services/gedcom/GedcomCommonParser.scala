@@ -23,7 +23,7 @@ class GedcomCommonParser @Inject() () {
 
   @SuppressWarnings(Array("org.wartremover.warts.While"))
   def getBlocks(gedcomString: Iterator[String], level: Int = 0): Iterator[(Int, Vector[String])] = {
-    Iterator.unfold(gedcomString.map(_.stripLeading()).zipWithIndex.buffered) { it =>
+    Iterator.unfold(gedcomString.map(_.stripLeading()).zip(Iterator.from(1)).buffered) { it =>
       while (it.hasNext && it.head._1.trim.isEmpty) {
         it.next()
         ()
@@ -114,7 +114,7 @@ class GedcomCommonParser @Inject() () {
         }
         if (block.tail.nonEmpty) {
           val subTree: Seq[GedcomNode] =
-            getListNodes(block.tail.iterator, level + 1, lineNumber + rootLineNumber + 1).toSeq
+            getListNodes(block.tail.iterator, level + 1, lineNumber + rootLineNumber).toSeq
           GedcomNode(
             line = head,
             lineNumber = lineNumber + rootLineNumber,
@@ -158,7 +158,11 @@ class GedcomCommonParser @Inject() () {
     else Ior.Right(result)
   }
 
-  def readChildren(parent: Option[GedcomNode], supported: Set[String]): Ior[List[String], Map[String, String]] =
+  def readChildren(
+      parent: Option[GedcomNode],
+      supported: Set[String],
+      handledElsewhere: Set[String] = Set.empty
+  ): Ior[List[String], Map[String, String]] =
     parent.toList
       .flatMap(node => node.children.toList.map(child => (node.name, child)))
       .foldLeft(Ior.right[List[String], Map[String, String]](Map.empty)) {
@@ -169,10 +173,27 @@ class GedcomCommonParser @Inject() () {
         case (result, (_, child)) if supported.contains(child.name) =>
           result.combine(readTagContent(child))
 
+        case (result, (_, child)) if handledElsewhere.contains(child.name) =>
+          result
+
         case (result, (parentName, child)) =>
           val warning = s"Line ${child.lineNumber}: `${child.line}` in $parentName is not supported"
           result.combine(Ior.Both(List(warning), Map.empty[String, String]))
       }
+
+  def requireXref(node: GedcomNode, expectedName: String): String =
+    (node.name == expectedName, node.xref) match {
+      case (true, Some(xref)) => xref
+      case (true, None)       => failWithException(node.lineNumber, node.line, "xref is missing")
+      case (false, Some(_))   =>
+        failWithException(node.lineNumber, node.line, s"tag name is invalid $expectedName is expected")
+      case (false, None) =>
+        failWithException(
+          node.lineNumber,
+          node.line,
+          s"tag name is invalid $expectedName is expected and xref is missing"
+        )
+    }
 
   def failWithException(lineNumber: Int, line: String, reason: String): Nothing =
     throw new RuntimeException(s"line $lineNumber: `$line` $reason")

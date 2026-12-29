@@ -226,5 +226,23 @@ class GedcomFamilyParserSpec extends BaseSpec {
       val result = sut.readFamilyBlock(input, "jobId")
       result mustBe expected
     }
+
+    def read(gedcom: String) =
+      sut.readFamilyBlock(gedcomCommonParser.getListNodes(Iterator(gedcom)).toSeq.head, "errorJobId")
+
+    "fail when the xref is missing" in {
+      val error = intercept[RuntimeException](read("0 FAM"))
+      error.getMessage mustBe "line 1: `0 FAM` xref is missing"
+    }
+
+    "fail when the tag is not FAM" in {
+      val error = intercept[RuntimeException](read("0 @N1@ NOTE"))
+      error.getMessage mustBe "line 1: `0 @N1@ NOTE` tag name is invalid FAM is expected"
+    }
+
+    "fail when the tag is not FAM and there is no xref" in {
+      val error = intercept[RuntimeException](read("0 NOTE"))
+      error.getMessage mustBe "line 1: `0 NOTE` tag name is invalid FAM is expected and xref is missing"
+    }
   }
 }

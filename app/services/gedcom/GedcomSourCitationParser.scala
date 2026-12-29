@@ -27,70 +27,38 @@ class GedcomSourCitationParser @Inject() (
       +1 QUAY <CERTAINTY_ASSESSMENT> {0:1} p.43
      */
 
-    /*
-    `sour_citations_page` varchar(248) NOT NULL DEFAULT '',
-                                        `sour_citations_even` varchar(15) NOT NULL DEFAULT '',
-                                        `sour_citations_even_role` varchar(15) NOT NULL DEFAULT '',
-                                        `sour_citations_data_dates` varchar(90) NOT NULL DEFAULT '',
-                                        `sour_citations_data_text` mediumtext NOT NULL,
-                                        `sour_citations_quay` tinyint(1) unsigned DEFAULT NULL,
-                                        `sour_citations_subm` varchar(255) NOT NULL DEFAULT '',
-     */
+    val xref = gedcomCommonParser.requireXref(node, "SOUR")
 
-    val xref = (node.name, node.xref) match {
-      case ("SOUR", Some(xref)) => xref
-      case ("SOUR", None)       => gedcomCommonParser.failWithException(node.lineNumber, node.line, "xref is missing")
-      case (_, Some(_))         =>
-        gedcomCommonParser.failWithException(node.lineNumber, node.line, "tag name is invalid SOUR is expected")
-      case (_, None) =>
-        gedcomCommonParser.failWithException(
-          node.lineNumber,
-          node.line,
-          "tag name is invalid SOUR is expected and xref is missing"
-        )
-    }
+    val fieldsIor = gedcomCommonParser.readChildren(
+      Some(node),
+      supported = Set("PAGE", "QUAY", "_SUBM", "EVEN"),
+      handledElsewhere = Set("DATA")
+    )
 
-    val pageIor: Ior[List[String], Map[String, String]] =
-      node.children.find(_.name == "PAGE").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val evenIor: Ior[List[String], Map[String, String]] =
-      node.children.find(_.name == "EVEN").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val evenRoleIor                                     = gedcomCommonParser.readChildren(node.children.find(_.name == "EVEN"), Set("ROLE"))
-    val dataIor                                         = gedcomCommonParser.readChildren(node.children.find(_.name == "DATA"), Set("DATE", "TEXT"))
-    val quayIor: Ior[List[String], Map[String, String]] =
-      node.children.find(_.name == "QUAY").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val submIor: Ior[List[String], Map[String, String]] =
-      node.children.find(_.name == "_SUBM").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
+    val fieldsEvenIor = gedcomCommonParser.readChildren(
+      node.children.find(_.name == "EVEN"),
+      supported = Set("ROLE")
+    )
 
-    val allTags = Seq("PAGE", "EVEN", "DATA", "QUAY", "_SUBM")
-
-    val ignoredContent: Ior[Seq[String], Map[String, String]] = node.children
-      .filterNot(node => allTags.contains(node.name))
-      .map { node =>
-        Ior.Left(Seq(s"Line ${node.lineNumber}: `${node.line}` in source record is not supported"))
-      }
-      .foldLeft(Ior.Right(Map.empty): Ior[Seq[String], Map[String, String]]) {
-        case (result, element) =>
-          result.combine(element)
-      }
+    val fieldsDataIor = gedcomCommonParser.readChildren(
+      node.children.find(_.name == "DATA"),
+      supported = Set("DATE", "TEXT")
+    )
 
     for {
-      page     <- pageIor
-      even     <- evenIor
-      evenRole <- evenRoleIor
-      data     <- dataIor
-      quay     <- quayIor
-      subm     <- submIor
-      _        <- ignoredContent
+      fields     <- fieldsIor
+      fieldsEven <- fieldsEvenIor
+      fieldsData <- fieldsDataIor
     } yield {
       GedcomSourCitationBlock(
         xref,
-        page.getOrElse("PAGE", ""),
-        even.getOrElse("EVEN", ""),
-        evenRole.getOrElse("ROLE", ""),
-        data.getOrElse("DATE", ""),
-        data.getOrElse("TEXT", ""),
-        quay.get("QUAY").map(_.toInt),
-        subm.getOrElse("_SUBM", "")
+        fields.getOrElse("PAGE", ""),
+        fields.getOrElse("EVEN", ""),
+        fieldsEven.getOrElse("ROLE", ""),
+        fieldsData.getOrElse("DATE", ""),
+        fieldsData.getOrElse("TEXT", ""),
+        fields.get("QUAY").map(_.toInt),
+        fields.getOrElse("_SUBM", "")
       )
     }
   }

@@ -59,7 +59,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
       )
 
       val expected = Ior.Both(
-        List("Line 7: `2 FON not supported` in name is not supported"),
+        List("Line 7: `2 FON not supported` in NAME is not supported"),
         GedComPersonalNameStructure(
           "Firstname /Surname/",
           "prefix",
@@ -67,7 +67,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
           "nickname",
           "suffix",
           "surname prefix",
-          "surn"
+          "Surname"
         )
       )
 
@@ -77,6 +77,43 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
   }
 
   "readIndiBlock" must {
+    def read(gedcom: String) =
+      sut.readIndiBlock(gedcomCommonParser.getListNodes(gedcom.stripMargin.linesIterator).toSeq.head, "readHelperJobId")
+
+    "join a NAME split with CONC without warning" in {
+      val result = read(
+        """0 @I1@ INDI
+          |1 NAME Caroline /Ba
+          |2 CONC den/"""
+      )
+
+      result.right.map(_.nameStructure.name) mustBe Some("Caroline /Baden/")
+      result.left.getOrElse(Seq.empty) mustBe empty
+    }
+
+    "warn about a repeated tag and keep the first value" in {
+      val result = read(
+        """0 @I1@ INDI
+          |1 NAME Caroline /Baden/
+          |1 SEX F
+          |1 SEX M"""
+      )
+
+      result.right.map(_.sex) mustBe Some("F")
+      result.left.getOrElse(Seq.empty) mustBe Seq("Line 4: `1 SEX M` in INDI is repeated and has been ignored")
+    }
+
+    "warn about an unsupported tag" in {
+      val result = read(
+        """0 @I1@ INDI
+          |1 NAME Caroline /Baden/
+          |1 OCCU Duchess
+          |1 FOO bar"""
+      )
+
+      result.left.getOrElse(Seq.empty).mkString must include("`1 FOO bar` in INDI is not supported")
+    }
+
     "parse a source citation on an individual event" in {
       val gedcom =
         """0 @I1@ INDI
@@ -235,7 +272,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
       val expected = Ior.Both(
         List(),
         GedcomIndiBlock(
-          GedComPersonalNameStructure("Caroline of_Baden //", "", "given", "nickname", "", "", "surn"),
+          GedComPersonalNameStructure("Caroline of_Baden //", "", "given", "nickname", "", "", ""),
           None,
           "F",
           0,
@@ -277,6 +314,21 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
 
       val result = sut.readIndiBlock(input, "jobId")
       result mustBe expected
+    }
+
+    "fail when the xref is missing" in {
+      val error = intercept[RuntimeException](read("0 INDI"))
+      error.getMessage mustBe "line 1: `0 INDI` xref is missing"
+    }
+
+    "fail when the tag is not FAM" in {
+      val error = intercept[RuntimeException](read("0 @N1@ NOTE"))
+      error.getMessage mustBe "line 1: `0 @N1@ NOTE` tag name is invalid INDI is expected"
+    }
+
+    "fail when the tag is not FAM and there is no xref" in {
+      val error = intercept[RuntimeException](read("0 NOTE"))
+      error.getMessage mustBe "line 1: `0 NOTE` tag name is invalid INDI is expected and xref is missing"
     }
   }
 
