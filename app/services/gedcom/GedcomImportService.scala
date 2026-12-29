@@ -17,6 +17,7 @@ import config.AppConfig
 import models.gedcom.GedcomFamilyBlock
 import models.gedcom.GedcomNode
 import models.gedcom.GedcomPlaceBlock
+import models.gedcom.GedcomSourRecordBlock
 import models.AuthenticatedRequest
 import models.DatabaseExecutionContext
 import play.api.db.Database
@@ -26,6 +27,7 @@ class GedcomImportService @Inject() (
     gedcomCommonParser: GedcomCommonParser,
     gedcomIndividualParser: GedcomIndividualParser,
     gedcomFamilyParser: GedcomFamilyParser,
+    gedcomSourRecordParser: GedcomSourRecordParser,
     gedcomEventParser: GedcomEventParser,
     gedcomPlaceParser: GedcomPlaceParser,
     gedcomHashIdTable: GedcomHashIdTable,
@@ -77,6 +79,12 @@ class GedcomImportService @Inject() (
     ).on(),
     SQL(
       s"SELECT `AUTO_INCREMENT` INTO @startPlace FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_place'"
+    ).on(),
+    SQL(
+      s"SELECT `AUTO_INCREMENT` INTO @startSourRecord FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_sour_records'"
+    ).on(),
+    SQL(
+      s"SELECT `AUTO_INCREMENT` INTO @startSourCitation FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_sour_citations'"
     ).on()
   )
 
@@ -93,6 +101,12 @@ class GedcomImportService @Inject() (
       nodes
         .filter(_.name == "FAM")
         .flatMap(node => gedcomFamilyParser.readFamilyBlock(node, jobId).right.map(fam => fam.id -> fam))
+    )
+
+    val sourRecords: TrieMap[Int, GedcomSourRecordBlock] = TrieMap.from(
+      nodes
+        .filter(_.name == "SOUR")
+        .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).right.map(sour => sour.id -> sour))
     )
 
     Await.result(
@@ -151,13 +165,17 @@ class GedcomImportService @Inject() (
           Iterator.single(gedcomFamilyParser.gedcomChildren2Sql(families)) ++
           gedcomEventParser.gedcomFamilyEventBlock2Sql(families, base, jobId)
       }
+    val sourRecordsSqls =
+      sourRecords.values.iterator.grouped(100).flatMap { sourRecords =>
+        Iterator.single(gedcomSourRecordParser.gedcomSourRecordBlock2Sql(sourRecords, base))
+      }
 
     val placesBlocks: Seq[GedcomPlaceBlock] =
       indis.flatMap(_.events.map(_.place)).flatten ++ families.flatMap(_._2.events.map(_.place)).flatten
     val placesWithDivisions = gedcomPlaceParser.readPlaceLineName(placesBlocks)
     val placesSqls          = gedcomPlaceParser.placeBlocks2Sql(placesWithDivisions, base)
 
-    placesSqls ++ indiSqls ++ familySqls
+    placesSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
   }
 
   def convertTree2SQLWarnings(nodes: Seq[GedcomNode], jobId: String): Iterator[String] = {
@@ -169,13 +187,17 @@ class GedcomImportService @Inject() (
       .filter(_.name == "FAM")
       .flatMap(node => gedcomFamilyParser.readFamilyBlock(node, jobId).left.getOrElse(List.empty))
 
+    val sourRecordsWarnings: Iterator[String] = nodes.iterator
+      .filter(_.name == "SOUR")
+      .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).left.getOrElse(List.empty))
+
     val ignoredContent: Iterator[String] = nodes.iterator
-      .filterNot(node => List("INDI", "FAM").contains(node.name))
+      .filterNot(node => List("INDI", "FAM", "SOUR").contains(node.name))
       .map { node =>
         s"Line ${node.lineNumber}: `${node.line}` in root is not supported"
       }
 
-    indisWarnings ++ familiesWarnings ++ ignoredContent
+    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ ignoredContent
   }
 
 }

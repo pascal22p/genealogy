@@ -13,134 +13,135 @@ import models.gedcom.GedcomNode
 
 @Singleton
 class GedcomEventParser @Inject() (
+    gedcomSourCitationParser: GedcomSourCitationParser,
     gedcomHashIdTable: GedcomHashIdTable,
     gedcomPlaceParser: GedcomPlaceParser
 ) {
 
-  def readEventBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomEventBlock] = {
-    val eventTag   = node.name
-    val eventDate  = node.children.find(_.name == "DATE").flatMap(_.content)
-    val eventPlace =
-      node.children.find(_.name == "PLAC").flatTraverse(node => gedcomPlaceParser.readPlaceBlock(node, jobId))
+  private case class EventLink(table: String, ownerColumn: String, ownerOffset: String)
 
-    val ignoredContent: Seq[String] = node.children
-      .filterNot(child => Seq("DATE", "PLAC").contains(child.name))
-      .map { node =>
-        s"Line ${node.lineNumber}: `${node.line}` " +
-          s"in event is not supported"
-      }
-    val ignoredPlaceContent: Seq[String] = node.children.filter(_.name == "PLAC").flatMap { place =>
-      place.children.map { node =>
-        s"Line ${node.lineNumber}: `${node.line}` in place from event is not supported"
-      }
-    }
+  private val individualLink = EventLink("rel_indi_events", "indi_id", "@startIndi")
+  private val familyLink     = EventLink("rel_familles_events", "familles_id", "@startFamily")
+
+  private val eventStatement =
+    """INSERT INTO `genea_events_details` (`events_details_id`, `place_id`, `addr_id`, `events_details_descriptor`, `events_details_gedcom_date`, `events_details_age`, `events_details_cause`, `jd_count`, `jd_precision`, `jd_calendar`, `events_details_famc`, `events_details_adop`, `base`)
+      |VALUES ({events_details_id} + @startEvent, {place_id} + @startPlace, {addr_id}, {events_details_descriptor}, {events_details_gedcom_date}, {events_details_age}, {events_details_cause}, {jd_count}, {jd_precision}, {jd_calendar}, {events_details_famc}, {events_details_adop}, {base})""".stripMargin
+
+  private val citationStatement =
+    """INSERT INTO `genea_sour_citations` (`sour_citations_id`, `sour_records_id`, `sour_citations_page`, `sour_citations_even`, `sour_citations_even_role`, `sour_citations_data_dates`, `sour_citations_data_text`, `sour_citations_quay`, `sour_citations_subm`, `base`)
+      |VALUES ({sour_citations_id} + @startSourCitation, {sour_records_id} + @startSourRecord, {sour_citations_page}, {sour_citations_even}, {sour_citations_even_role}, {sour_citations_data_dates}, {sour_citations_data_text}, {sour_citations_quay}, {sour_citations_subm}, {base})""".stripMargin
+
+  private val citationLinkStatement =
+    """INSERT INTO `rel_events_sources` (`events_details_id`, `sour_citations_id`)
+      |VALUES ({events_details_id} + @startEvent, {sour_citations_id} + @startSourCitation)""".stripMargin
+
+  def readEventBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomEventBlock] = {
+    val place = node.children
+      .find(_.name == "PLAC")
+      .flatTraverse(gedcomPlaceParser.readPlaceBlock(_, jobId))
+
+    val citations = node.children
+      .filter(_.name == "SOUR")
+      .traverse(gedcomSourCitationParser.readSourCitationBlock)
+
+    val unsupported = node.children
+      .filterNot(child => Set("DATE", "PLAC", "SOUR").contains(child.name))
+      .map(child => s"Line ${child.lineNumber}: `${child.line}` in event is not supported")
 
     Ior.Both(
-      ignoredContent ++ ignoredPlaceContent ++ eventPlace.left.getOrElse(Seq.empty),
-      GedcomEventBlock(eventTag, eventDate.getOrElse(""), eventPlace.right.flatten)
+      unsupported ++ place.left.getOrElse(Seq.empty) ++ citations.left.getOrElse(Seq.empty),
+      GedcomEventBlock(
+        node.name,
+        node.children.find(_.name == "DATE").flatMap(_.content).getOrElse(""),
+        place.right.flatten,
+        citations.right.getOrElse(Seq.empty)
+      )
     )
   }
 
-  def gedcomIndividualEventBlock2Sql(
-      listIndis: Seq[GedcomIndiBlock],
-      base: Int,
-      jobId: String
-  ): Seq[BatchSql] = {
-    val eventDetailsStatement =
-      "INSERT INTO `genea_events_details` (`events_details_id`, `place_id`, `addr_id`, `events_details_descriptor`, `events_details_gedcom_date`, `events_details_age`, `events_details_cause`, `jd_count`, `jd_precision`, `jd_calendar`, `events_details_famc`, `events_details_adop`, `base`) " +
-        "VALUES ({events_details_id} + @startEvent, {place_id} + @startPlace, {addr_id}, {events_details_descriptor}, {events_details_gedcom_date}, {events_details_age}, {events_details_cause}, {jd_count}, {jd_precision}, {jd_calendar}, {events_details_famc}, {events_details_adop}, {base})"
-    val linkEventStatement =
-      "INSERT INTO `rel_indi_events` (`events_details_id`, `indi_id`, `events_tag`, `events_attestation`)" +
-        "VALUES ({events_details_id}+ @startEvent, {indi_id} + @startIndi, {events_tag}, {events_attestation})"
-    val (eventDetailsParameters, linkEventsParameters) = listIndis.flatMap { indi =>
-      indi.events.map { event =>
-        val eventId = gedcomHashIdTable.getEventId(jobId)
-        val placeId = event.place.map(s => s.id)
-        (
-          Seq[NamedParameter](
-            "events_details_id"          -> eventId,
-            "place_id"                   -> placeId,
-            "addr_id"                    -> Option.empty[String],
-            "events_details_descriptor"  -> "",
-            "events_details_gedcom_date" -> event.date,
-            "events_details_age"         -> "",
-            "events_details_cause"       -> "",
-            "jd_count"                   -> Option.empty[String],
-            "jd_precision"               -> Option.empty[String],
-            "jd_calendar"                -> Option.empty[String],
-            "events_details_famc"        -> Option.empty[String],
-            "events_details_adop"        -> Option.empty[String],
-            "base"                       -> base,
-          ),
-          Seq[NamedParameter](
-            "events_details_id"  -> eventId,
-            "indi_id"            -> indi.id,
-            "events_tag"         -> event.tag,
-            "events_attestation" -> Option.empty[String]
-          )
-        )
-      }
-    }.unzip
+  def gedcomIndividualEventBlock2Sql(indis: Seq[GedcomIndiBlock], base: Int, jobId: String): Iterator[BatchSql] =
+    events2Sql(indis.flatMap(i => i.events.map(i.id -> _)), individualLink, base, jobId)
 
-    if (eventDetailsParameters.isEmpty) {
-      Seq.empty
-    } else {
-      Seq(
-        BatchSql(eventDetailsStatement, eventDetailsParameters.head, eventDetailsParameters.tail*),
-        BatchSql(linkEventStatement, linkEventsParameters.head, linkEventsParameters.tail*)
-      )
-    }
-  }
+  def gedcomFamilyEventBlock2Sql(families: Seq[GedcomFamilyBlock], base: Int, jobId: String): Iterator[BatchSql] =
+    events2Sql(families.flatMap(f => f.events.map(f.id -> _)), familyLink, base, jobId)
 
-  def gedcomFamilyEventBlock2Sql(
-      listFamilies: Seq[GedcomFamilyBlock],
+  private def events2Sql(
+      events: Seq[(Int, GedcomEventBlock)],
+      link: EventLink,
       base: Int,
       jobId: String
   ): Iterator[BatchSql] = {
-    val eventDetailsStatement =
-      "INSERT INTO `genea_events_details` (`events_details_id`, `place_id`, `addr_id`, `events_details_descriptor`, `events_details_gedcom_date`, `events_details_age`, `events_details_cause`, `jd_count`, `jd_precision`, `jd_calendar`, `events_details_famc`, `events_details_adop`, `base`) " +
-        "VALUES ({events_details_id} + @startEvent, {place_id}, {addr_id}, {events_details_descriptor}, {events_details_gedcom_date}, {events_details_age}, {events_details_cause}, {jd_count}, {jd_precision}, {jd_calendar}, {events_details_famc}, {events_details_adop}, {base})"
-    val linkEventsStatement =
-      "INSERT INTO `rel_familles_events` (`events_details_id`, `familles_id`, `events_tag`, `events_attestation`)" +
-        "VALUES ({events_details_id}+ @startEvent, {familles_id} + @startFamily, {events_tag}, {events_attestation})"
-
-    val (eventDetailsParameters, linkEventsParameters) = listFamilies.flatMap { family =>
-      family.events.map { event =>
-        val eventId = gedcomHashIdTable.getEventId(jobId)
-        (
-          Seq[NamedParameter](
-            "events_details_id"          -> eventId,
-            "place_id"                   -> Option.empty[String],
-            "addr_id"                    -> Option.empty[String],
-            "events_details_descriptor"  -> "",
-            "events_details_gedcom_date" -> event.date,
-            "events_details_age"         -> "",
-            "events_details_cause"       -> "",
-            "jd_count"                   -> Option.empty[String],
-            "jd_precision"               -> Option.empty[String],
-            "jd_calendar"                -> Option.empty[String],
-            "events_details_famc"        -> Option.empty[String],
-            "events_details_adop"        -> Option.empty[String],
-            "base"                       -> base,
-          ),
-          Seq[NamedParameter](
-            "events_details_id"  -> eventId,
-            "familles_id"        -> family.id,
-            "events_tag"         -> event.tag,
-            "events_attestation" -> Option.empty[String]
-          )
-        )
-      }
-    }.unzip
-
-    if (eventDetailsParameters.isEmpty) {
-      Iterator.empty
-    } else {
-      Iterator(
-        BatchSql(eventDetailsStatement, eventDetailsParameters.head, eventDetailsParameters.tail*),
-        BatchSql(linkEventsStatement, linkEventsParameters.head, linkEventsParameters.tail*)
-      )
+    val eventsWithId = events.map {
+      case (ownerId, event) => (gedcomHashIdTable.getEventId(jobId), ownerId, event)
     }
+
+    val citations = for {
+      (eventId, _, event) <- eventsWithId
+      citation            <- event.sourCitations
+    } yield (eventId, gedcomHashIdTable.getSourCitationId(jobId), citation)
+
+    val linkStatement =
+      s"""INSERT INTO `${link.table}` (`events_details_id`, `${link.ownerColumn}`, `events_tag`, `events_attestation`)
+         |VALUES ({events_details_id} + @startEvent, {owner_id} + ${link.ownerOffset}, {events_tag}, {events_attestation})""".stripMargin
+
+    val eventRows = eventsWithId.map {
+      case (eventId, _, event) =>
+        Seq[NamedParameter](
+          "events_details_id"          -> eventId,
+          "place_id"                   -> event.place.map(_.id),
+          "addr_id"                    -> Option.empty[String],
+          "events_details_descriptor"  -> "",
+          "events_details_gedcom_date" -> event.date,
+          "events_details_age"         -> "",
+          "events_details_cause"       -> "",
+          "jd_count"                   -> Option.empty[String],
+          "jd_precision"               -> Option.empty[String],
+          "jd_calendar"                -> Option.empty[String],
+          "events_details_famc"        -> Option.empty[String],
+          "events_details_adop"        -> Option.empty[String],
+          "base"                       -> base
+        )
+    }
+
+    val linkRows = eventsWithId.map {
+      case (eventId, ownerId, event) =>
+        Seq[NamedParameter](
+          "events_details_id"  -> eventId,
+          "owner_id"           -> ownerId,
+          "events_tag"         -> event.tag,
+          "events_attestation" -> Option.empty[String]
+        )
+    }
+
+    val citationRows = citations.map {
+      case (_, citationId, citation) =>
+        Seq[NamedParameter](
+          "sour_citations_id"         -> citationId,
+          "sour_records_id"           -> gedcomHashIdTable.getSourRecordIdFromString(jobId, citation.id),
+          "sour_citations_page"       -> citation.page,
+          "sour_citations_even"       -> citation.even,
+          "sour_citations_even_role"  -> citation.evenRole,
+          "sour_citations_data_dates" -> citation.dataDate,
+          "sour_citations_data_text"  -> citation.dataText,
+          "sour_citations_quay"       -> citation.quay,
+          "sour_citations_subm"       -> citation.subm,
+          "base"                      -> base
+        )
+    }
+
+    val citationLinkRows = citations.map {
+      case (eventId, citationId, _) =>
+        Seq[NamedParameter]("events_details_id" -> eventId, "sour_citations_id" -> citationId)
+    }
+
+    Seq(
+      batch(eventStatement, eventRows),
+      batch(linkStatement, linkRows),
+      batch(citationStatement, citationRows),
+      batch(citationLinkStatement, citationLinkRows)
+    ).flatten.iterator
   }
 
+  private def batch(sql: String, rows: Seq[Seq[NamedParameter]]): Option[BatchSql] =
+    rows.headOption.map(head => BatchSql(sql, head, rows.drop(1)*))
 }

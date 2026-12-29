@@ -284,7 +284,7 @@ CREATE TABLE `genea_sour_citations` (
                                         `sour_citations_even_role` varchar(15) NOT NULL DEFAULT '',
                                         `sour_citations_data_dates` varchar(90) NOT NULL DEFAULT '',
                                         `sour_citations_data_text` mediumtext NOT NULL,
-                                        `sour_citations_quay` tinyint(1) unsigned DEFAULT NULL,
+                                        `sour_citations_quay` smallint(1) unsigned DEFAULT NULL,
                                         `sour_citations_subm` varchar(255) NOT NULL DEFAULT '',
                                         `sour_citations_timestamp` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
                                         `base` mediumint(8) NOT NULL,

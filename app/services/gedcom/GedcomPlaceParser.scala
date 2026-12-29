@@ -57,7 +57,7 @@ class GedcomPlaceParser @Inject() (
       }
     val ignoredContentMap = node.children.find(_.name == "MAP").fold(Seq.empty[String]) { mapNode =>
       mapNode.children
-        .filterNot(child => Seq("INSEE", "MAP").contains(child.name))
+        .filterNot(child => Seq("LATI", "LONG").contains(child.name))
         .map { node =>
           s"Line ${node.lineNumber}: `${node.line}` " +
             s"in Place is not supported"

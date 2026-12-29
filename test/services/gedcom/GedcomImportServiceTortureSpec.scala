@@ -59,16 +59,16 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                              |(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = , indi_nom = Torture, indi_resn = None, indi_prenom = Pat Smith, indi_id = 13, indi_spfx = , indi_givn = )
                              |(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = , indi_nom = Torture, indi_resn = Some(privacy), indi_prenom = Sandy Privacy, indi_id = 14, indi_spfx = , indi_givn = )
                              |(indi_npfx = , indi_timestamp = xxxx-xx-xx xx:xx:xx, indi_nsfx = , indi_nick = , base = 1, indi_sexe = M, indi_nom = Torture, indi_resn = None, indi_prenom = William Joseph, indi_id = 15, indi_spfx = , indi_givn = )""".stripMargin,
-    "rel_familles_indi" -> """(indi_id = 15, familles_id = 1, rela_type = , rela_stat = None)
-                             |(indi_id = 1, familles_id = 2, rela_type = , rela_stat = None)
-                             |(indi_id = 12, familles_id = 3, rela_type = , rela_stat = None)
+    "rel_familles_indi" -> """(indi_id = 1, familles_id = 2, rela_type = , rela_stat = None)
                              |(indi_id = 4, familles_id = 4, rela_type = , rela_stat = None)
                              |(indi_id = 5, familles_id = 4, rela_type = , rela_stat = None)
                              |(indi_id = 6, familles_id = 4, rela_type = , rela_stat = None)
                              |(indi_id = 11, familles_id = 5, rela_type = , rela_stat = None)
-                             |(indi_id = 14, familles_id = 5, rela_type = , rela_stat = None)
+                             |(indi_id = 12, familles_id = 3, rela_type = , rela_stat = None)
+                             |(indi_id = 12, familles_id = 7, rela_type = , rela_stat = None)
                              |(indi_id = 13, familles_id = 6, rela_type = , rela_stat = None)
-                             |(indi_id = 12, familles_id = 7, rela_type = , rela_stat = None)""".stripMargin,
+                             |(indi_id = 14, familles_id = 5, rela_type = , rela_stat = None)
+                             |(indi_id = 15, familles_id = 1, rela_type = , rela_stat = None)""".stripMargin,
     "rel_indi_events" -> """(indi_id = 1, events_tag = BIRT, events_attestation = None, events_details_id = 1, timestamp = xxxx-xx-xx xx:xx:xx)
                            |(indi_id = 1, events_tag = DEAT, events_attestation = None, events_details_id = 2, timestamp = xxxx-xx-xx xx:xx:xx)
                            |(indi_id = 2, events_tag = BIRT, events_attestation = None, events_details_id = 3, timestamp = xxxx-xx-xx xx:xx:xx)
@@ -190,7 +190,7 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                                 |(place_id = Some(6), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 15 FEB 2000, events_details_descriptor = , events_details_id = 58, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = ABT 1930, events_details_descriptor = , events_details_id = 59, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
                                 |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = INT 1995 (from estimated age), events_details_descriptor = , events_details_id = 60, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )
-                                |(place_id = None, jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 31 DEC 1997, events_details_descriptor = , events_details_id = 61, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )""".stripMargin,
+                                |(place_id = Some(4), jd_precision = None, events_details_cause = , events_details_famc = None, events_details_gedcom_date = 31 DEC 1997, events_details_descriptor = , events_details_id = 61, jd_calendar = None, events_details_adop = None, base = 1, events_details_timestamp = xxxx-xx-xx xx:xx:xx, addr_id = None, jd_count = None, events_details_age = )""".stripMargin,
     "genea_familles" -> """(familles_resn = None, familles_husb = Some(1), familles_refn = , familles_refn_type = , familles_wife = Some(2), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 1)
                           |(familles_resn = None, familles_husb = None, familles_refn = , familles_refn_type = , familles_wife = Some(6), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 2)
                           |(familles_resn = None, familles_husb = None, familles_refn = , familles_refn_type = , familles_wife = Some(3), base = Some(1), familles_timestamp = xxxx-xx-xx xx:xx:xx, familles_id = 3)
@@ -204,6 +204,89 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                        |(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 4, place_ville = Some())
                        |(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 5, place_ville = Some(London))
                        |(place_longitude = None, place_pays = None, place_cp = None, place_region = None, place_lieudit = Some(Chicago), place_insee = None, place_departement = None, place_latitude = None, base = Some(1), place_id = 6, place_ville = Some(IL))""".stripMargin,
+    "genea_sour_records" -> """(sour_records_id = 1, repo_medi = , sour_records_abbr = All About GEDCOM Tags, sour_records_title = Everything You Every Wanted to Know about GEDCOM Tags, But Were Afraid to Ask!
+                              |You can start new lines in this field too., repo_caln = , repo_id = None, base = 1, sour_records_publ = Details of the publisher of this source using multiple lines if necessary.
+                              |Here is a new line in this field, sour_records_agnc = Responsible agency for data in this source, sour_records_rin = 1, sour_records_timestamp = xxxx-xx-xx xx:xx:xx, sour_records_auth = Author or Authorss of this Source using multiple lines if necessary.
+                              |Here is a new line in this field)
+                              |(sour_records_id = 2, repo_medi = , sour_records_abbr = What I Know About GEDCOM, sour_records_title = All I Know About GEDCOM, I Learned on the Internet, repo_caln = , repo_id = None, base = 1, sour_records_publ = , sour_records_agnc = , sour_records_rin = 2, sour_records_timestamp = xxxx-xx-xx xx:xx:xx, sour_records_auth = Second Source Author)""".stripMargin,
+    "rel_events_sources" -> """(events_details_id = 19, sour_citations_id = 1)
+                              |(events_details_id = 20, sour_citations_id = 2)
+                              |(events_details_id = 21, sour_citations_id = 3)
+                              |(events_details_id = 22, sour_citations_id = 4)
+                              |(events_details_id = 23, sour_citations_id = 5)
+                              |(events_details_id = 24, sour_citations_id = 6)
+                              |(events_details_id = 25, sour_citations_id = 7)
+                              |(events_details_id = 26, sour_citations_id = 8)
+                              |(events_details_id = 27, sour_citations_id = 9)
+                              |(events_details_id = 28, sour_citations_id = 10)
+                              |(events_details_id = 29, sour_citations_id = 11)
+                              |(events_details_id = 30, sour_citations_id = 12)
+                              |(events_details_id = 31, sour_citations_id = 13)
+                              |(events_details_id = 32, sour_citations_id = 14)
+                              |(events_details_id = 33, sour_citations_id = 15)
+                              |(events_details_id = 34, sour_citations_id = 16)
+                              |(events_details_id = 35, sour_citations_id = 17)
+                              |(events_details_id = 36, sour_citations_id = 18)
+                              |(events_details_id = 37, sour_citations_id = 19)
+                              |(events_details_id = 38, sour_citations_id = 20)
+                              |(events_details_id = 39, sour_citations_id = 21)
+                              |(events_details_id = 40, sour_citations_id = 22)
+                              |(events_details_id = 42, sour_citations_id = 23)
+                              |(events_details_id = 43, sour_citations_id = 24)
+                              |(events_details_id = 44, sour_citations_id = 25)
+                              |(events_details_id = 45, sour_citations_id = 26)
+                              |(events_details_id = 46, sour_citations_id = 27)
+                              |(events_details_id = 47, sour_citations_id = 28)
+                              |(events_details_id = 48, sour_citations_id = 29)
+                              |(events_details_id = 49, sour_citations_id = 30)
+                              |(events_details_id = 50, sour_citations_id = 31)
+                              |(events_details_id = 51, sour_citations_id = 32)
+                              |(events_details_id = 52, sour_citations_id = 33)
+                              |(events_details_id = 53, sour_citations_id = 34)
+                              |(events_details_id = 54, sour_citations_id = 35)
+                              |(events_details_id = 55, sour_citations_id = 36)
+                              |(events_details_id = 56, sour_citations_id = 37)
+                              |(events_details_id = 61, sour_citations_id = 38)""".stripMargin,
+    "genea_sour_citations" ->
+      """(sour_citations_even = , sour_citations_data_dates = , sour_citations_even_role = , sour_citations_data_text = , base = 1, sour_citations_subm = , sour_citations_quay = Some(2), sour_citations_page = 42, sour_citations_id = 1, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some death source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 2, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Sample baptism Source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 3, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Sample CHR Source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 4, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some christening source text.
+        |This is the second christening structure., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 5, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some blessing source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 6, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some Bar Mitzvah source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 7, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some Bas Mitzvah source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 8, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some adoption source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 9, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some christening source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 10, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some CONF Source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 11, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some first communion source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 12, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some ordination source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 13, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some graduation source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 14, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some emigration source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 15, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some immigration source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 16, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some naturalization source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 17, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some census source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 18, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some retirement source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 19, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some probate source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 20, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some burial source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 21, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some will source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 22, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some generic event source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 23, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some residence source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 24, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some occupation source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 25, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some occupation source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 26, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some education source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 27, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some physical description source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 28, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some religion source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 29, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some Social security number source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 30, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some national identification number source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 31, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some possessions source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 32, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some caste name source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 33, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some number of children source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 34, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some number of marriages source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 35, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some title source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 36, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some nationality source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 37, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
+        |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Text from marriage source., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 38, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)""".stripMargin,
     "genea_infos" -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
   )
 
@@ -255,7 +338,7 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
 
             tables.map { t =>
               val rows =
-                SQL(s"SELECT * FROM `$t`")
+                SQL(s"SELECT * FROM `$t` ORDER BY 1, 2")
                   .as(rowParser.*)
 
               val parsedRows = rows
@@ -278,8 +361,20 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
       } yield result).futureValue
 
       result.foreach { (key, value) =>
+        val expected = expectedOutput.getOrElse(key, "").split("\n")
+        val actual   = value.split("\n")
+
+        if (key == "genea_sour_citations") {
+          println(value)
+        }
+
         withClue(s" in table $key") {
-          value mustBe expectedOutput.getOrElse(key, "")
+          actual.zipAll(expected, "<missing row>", "<no row expected>").zipWithIndex.foreach {
+            case ((actualLine, expectedLine), index) =>
+              withClue(s" at line ${index + 1}:\nactual:   $actualLine\nexpected: $expectedLine\n") {
+                actualLine mustBe expectedLine
+              }
+          }
         }
       }
     }

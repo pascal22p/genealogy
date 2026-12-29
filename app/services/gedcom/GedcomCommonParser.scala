@@ -15,10 +15,15 @@ class GedcomCommonParser @Inject() () {
   // private val lineRegexp: Regex             = "^([0-9]+)\\s+.*".r
   private val tagAndXrefRegexp: Regex       = "^\\s*[0-9]+\\s+([_A-Za-z]+)\\s*(@([^@]+)@|)\\s*(.+|)".r
   private val level0TagAndXrefRegexp: Regex = "^\\s*0\\s+(@([^@]+)@|)\\s*([A-Za-z]+).*".r
+  private val continuableRegexp: Regex      = "^\\s*[0-9]+\\s+(CONC|CONT|AUTH|TITL|PUBL|TEXT|SOUR|NOTE).*".r
+
+  private def cleanLine(line: String): String =
+    if (continuableRegexp.matches(line)) line
+    else line.stripTrailing()
 
   @SuppressWarnings(Array("org.wartremover.warts.While"))
   def getBlocks(gedcomString: Iterator[String], level: Int = 0): Iterator[(Int, Vector[String])] = {
-    Iterator.unfold(gedcomString.zipWithIndex.buffered) { it =>
+    Iterator.unfold(gedcomString.map(_.stripLeading()).zipWithIndex.buffered) { it =>
       while (it.hasNext && it.head._1.trim.isEmpty) {
         it.next()
         ()
@@ -27,22 +32,24 @@ class GedcomCommonParser @Inject() () {
       if (!it.hasNext) {
         None
       } else {
-        val (line, lineNo) = it.next()
+        val (rawLine, lineNo) = it.next()
 
-        if (!line.trim.startsWith(s"$level"))
+        val line = cleanLine(rawLine)
+
+        if (!line.startsWith(s"$level"))
           throw new RuntimeException(
             s"Expected block start level $level at line $lineNo, found: $line"
           )
 
         val b = Vector.newBuilder[String]
-        b += line.trim
+        b += line
 
         while (
           it.hasNext &&
-          it.head._1.trim.nonEmpty &&
-          !it.head._1.trim.startsWith(s"$level")
+          it.head._1.nonEmpty &&
+          !it.head._1.startsWith(s"$level")
         ) {
-          b += it.next()._1.trim
+          b += cleanLine(it.next()._1)
         }
 
         Some(((lineNo, b.result()), it))
@@ -106,7 +113,8 @@ class GedcomCommonParser @Inject() () {
           case _ => throw new RuntimeException(s"Could not find tag in `$head`")
         }
         if (block.tail.nonEmpty) {
-          val subTree: Seq[GedcomNode] = getListNodes(block.tail.iterator, level + 1, lineNumber + 1).toSeq
+          val subTree: Seq[GedcomNode] =
+            getListNodes(block.tail.iterator, level + 1, lineNumber + rootLineNumber + 1).toSeq
           GedcomNode(
             line = head,
             lineNumber = lineNumber + rootLineNumber,
@@ -131,13 +139,42 @@ class GedcomCommonParser @Inject() () {
   }
 
   def readTagContent(node: GedcomNode): Ior[List[String], Map[String, String]] = {
-    node.content match {
-      case None =>
-        Ior.Both(
-          List(s"Line ${node.lineNumber}: `${node.line}`. ${node.name} content is missing"),
-          Map(node.name -> "")
-        )
-      case Some(content) => Ior.Right(Map(node.name -> content))
-    }
+    def unescape(content: Option[String]): String = content.getOrElse("").replace("@@", "@")
+
+    val value = node.children
+      .foldLeft(unescape(node.content)) { (text, child) =>
+        child.name match {
+          case "CONC" => text + unescape(child.content)
+          case "CONT" => text + "\n" + unescape(child.content)
+          case _      => text
+        }
+      }
+      .stripTrailing()
+
+    val result = Map(node.name -> value)
+
+    if (value.isEmpty)
+      Ior.Both(List(s"Line ${node.lineNumber}: `${node.line}`. ${node.name} content is missing"), result)
+    else Ior.Right(result)
   }
+
+  def readChildren(parent: Option[GedcomNode], supported: Set[String]): Ior[List[String], Map[String, String]] =
+    parent.toList
+      .flatMap(node => node.children.toList.map(child => (node.name, child)))
+      .foldLeft(Ior.right[List[String], Map[String, String]](Map.empty)) {
+        case (result, (parentName, child)) if result.right.exists(_.contains(child.name)) =>
+          val warning = s"Line ${child.lineNumber}: `${child.line}` in $parentName is repeated and has been ignored"
+          result.combine(Ior.Both(List(warning), Map.empty[String, String]))
+
+        case (result, (_, child)) if supported.contains(child.name) =>
+          result.combine(readTagContent(child))
+
+        case (result, (parentName, child)) =>
+          val warning = s"Line ${child.lineNumber}: `${child.line}` in $parentName is not supported"
+          result.combine(Ior.Both(List(warning), Map.empty[String, String]))
+      }
+
+  def failWithException(lineNumber: Int, line: String, reason: String): Nothing =
+    throw new RuntimeException(s"line $lineNumber: `$line` $reason")
+
 }
