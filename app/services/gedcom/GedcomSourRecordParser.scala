@@ -42,58 +42,18 @@ class GedcomSourRecordParser @Inject() (
       +1 <<MULTIMEDIA_LINK>> {0:M} p.37, 26
      */
 
-    val xref = (node.name, node.xref) match {
-      case ("SOUR", Some(xref)) => xref
-      case ("SOUR", None)       => gedcomCommonParser.failWithException(node.lineNumber, node.line, "xref is missing")
-      case (_, Some(_))         =>
-        gedcomCommonParser.failWithException(node.lineNumber, node.line, "tag name is invalid SOUR is expected")
-      case (_, None) =>
-        gedcomCommonParser.failWithException(
-          node.lineNumber,
-          node.line,
-          "tag name is invalid SOUR is expected and xref is missing"
-        )
-    }
+    val xref = gedcomCommonParser.requireXref(node, "SOUR")
 
-    val titleIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "TITL").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val abbrIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "ABBR").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val rinIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "RIN").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val refnIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "REFN").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val authIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "AUTH").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val publIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "PUBL").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
-    val textIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "TEXT").fold(Ior.Right(Map.empty))(gedcomCommonParser.readTagContent)
+    val fieldsIor = gedcomCommonParser.readChildren(
+      Some(node),
+      supported = Set("TITL", "ABBR", "RIN", "REFN", "AUTH", "PUBL", "TEXT"),
+      handledElsewhere = Set("DATA")
+    )
     val dataIor = gedcomCommonParser.readChildren(node.children.find(_.name == "DATA"), Set("AGNC"))
 
-    val allTagList =
-      List("TITL", "ABBR", "RIN", "REFN", "AUTH", "PUBL", "TEXT", "DATA")
-
-    val ignoredContent: Ior[Seq[String], Map[String, String]] = node.children
-      .filterNot(child => allTagList.contains(child.name))
-      .map { node =>
-        Ior.Left(Seq(s"Line ${node.lineNumber}: `${node.line}` in source record is not supported"))
-      }
-      .foldLeft(Ior.Right(Map.empty): Ior[Seq[String], Map[String, String]]) {
-        case (result, element) =>
-          result.combine(element)
-      }
-
     for {
-      title <- titleIor
-      abbr  <- abbrIor
-      rin   <- rinIor
-      refn  <- refnIor
-      auth  <- authIor
-      publ  <- publIor
-      text  <- textIor
-      data  <- dataIor
-      _     <- ignoredContent
+      fields <- fieldsIor
+      data   <- dataIor
     } yield {
       GedcomSourRecordBlock(
         gedcomHashIdTable.getSourRecordIdFromString(jobId, xref),
@@ -101,14 +61,14 @@ class GedcomSourRecordParser @Inject() (
         "",
         "",
         data.getOrElse("AGNC", ""),
-        auth.getOrElse("AUTH", ""),
-        title.getOrElse("TITL", ""),
-        abbr.getOrElse("ABBR", ""),
-        publ.getOrElse("PUBL", ""),
-        text.getOrElse("TEXT", ""),
+        fields.getOrElse("AUTH", ""),
+        fields.getOrElse("TITL", ""),
+        fields.getOrElse("ABBR", ""),
+        fields.getOrElse("PUBL", ""),
+        fields.getOrElse("TEXT", ""),
         None,
-        refn.getOrElse("REFN", ""),
-        rin.getOrElse("RIN", "")
+        fields.getOrElse("REFN", ""),
+        fields.getOrElse("RIN", "")
       )
     }
   }

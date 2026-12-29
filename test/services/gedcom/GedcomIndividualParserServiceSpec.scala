@@ -59,7 +59,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
       )
 
       val expected = Ior.Both(
-        List("Line 7: `2 FON not supported` in name is not supported"),
+        List("Line 7: `2 FON not supported` in NAME is not supported"),
         GedComPersonalNameStructure(
           "Firstname /Surname/",
           "prefix",
@@ -67,7 +67,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
           "nickname",
           "suffix",
           "surname prefix",
-          "surn"
+          "Surname"
         )
       )
 
@@ -235,7 +235,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
       val expected = Ior.Both(
         List(),
         GedcomIndiBlock(
-          GedComPersonalNameStructure("Caroline of_Baden //", "", "given", "nickname", "", "", "surn"),
+          GedComPersonalNameStructure("Caroline of_Baden //", "", "given", "nickname", "", "", ""),
           None,
           "F",
           0,

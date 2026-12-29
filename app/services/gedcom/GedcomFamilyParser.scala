@@ -39,16 +39,7 @@ class GedcomFamilyParser @Inject() (
       +1 <<MULTIMEDIA_LINK>>
      */
 
-    val (xref, _) = (node.xref, node.name) match {
-      case (Some(xref), name) if name == "FAM" => (xref, name)
-      case (None, name) if name != "FAM"       =>
-        throw new RuntimeException(
-          s"line ${node.lineNumber}: `${node.line}` tag name is invalid FAM is expected and xref is missing"
-        )
-      case (None, _) => throw new RuntimeException(s"line ${node.lineNumber}: `${node.line}` xref is missing")
-      case (_, _)    =>
-        throw new RuntimeException(s"line ${node.lineNumber}: `${node.line}` tag name is invalid FAM is expected")
-    }
+    val xref = gedcomCommonParser.requireXref(node, "FAM")
 
     val resnIor: Ior[Seq[String], Option[ResnType.ResnType]] =
       node.children

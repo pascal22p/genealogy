@@ -43,7 +43,7 @@ class GedcomSourRecordParserSpec extends BaseSpec {
       val result = warnings(gedcom)
       result must have size 2
       result.head must include("1 REPO @R1@")
-      result.head must include("in source record is not supported")
+      result.head must include("Line 2: `1 REPO @R1@` in SOUR is not supported")
       result(1) must include("1 NOTE a note")
     }
 

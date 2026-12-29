@@ -12,7 +12,6 @@ import models.gedcom.GedcomEventBlock
 import models.gedcom.GedcomIndiBlock
 import models.gedcom.GedcomNode
 import models.ResnType
-import models.ResnType.ResnType
 import utils.Constants
 
 @Singleton
@@ -49,39 +48,19 @@ class GedcomIndividualParser @Inject() (
         +1 <<MULTIMEDIA_LINK>> {0:M} p.37, 26
      */
 
-    val (xref, _) = (node.xref, node.name) match {
-      case (Some(xref), name) if name == "INDI" => (xref, name)
-      case (None, name) if name != "INDI"       =>
-        throw new RuntimeException(
-          s"line ${node.lineNumber}: `${node.line}` tag name is invalid INDI is expected and xref is missing"
-        )
-      case (None, _) => throw new RuntimeException(s"line ${node.lineNumber}: `${node.line}` xref is missing")
-      case (_, _)    =>
-        throw new RuntimeException(s"line ${node.lineNumber}: `${node.line}` tag name is invalid INDI is expected")
-    }
+    val xref = gedcomCommonParser.requireXref(node, "INDI")
 
-    val nameStructure: Ior[Seq[String], GedComPersonalNameStructure] =
+    val nameIor: Ior[Seq[String], GedComPersonalNameStructure] =
       node.children.find(_.name == "NAME").fold(Ior.Left(Seq(s"Line ${node.lineNumber}: no NAME tag in block"))) {
         node =>
           readPersonalNameStructure(node)
       }
 
-    val resnIor: Ior[Seq[String], Map[String, Option[ResnType]]] =
-      node.children
-        .find(_.name == "RESN")
-        .fold(Ior.Right(Map.empty)) { node =>
-          gedcomCommonParser.readTagContent(node).map { mapTags =>
-            mapTags.map {
-              case (key: String, resn: String) =>
-                key -> ResnType.fromString(resn)
-            }
-          }
-        }
-
-    val sexIor: Ior[Seq[String], Map[String, String]] =
-      node.children.find(_.name == "SEX").fold(Ior.Right(Map.empty)) { node =>
-        gedcomCommonParser.readTagContent(node)
-      }
+    val fieldsIor = gedcomCommonParser.readChildren(
+      Some(node),
+      supported = Set("RESN", "SEX"),
+      handledElsewhere = Set("FAMS", "FAMC", "NAME", "FAMS", "FAMC") ++ Constants.individualsEvents.toSet
+    )
 
     val eventsIor: Ior[Seq[String], List[GedcomEventBlock]] = node.children
       .filter { child =>
@@ -112,32 +91,17 @@ class GedcomIndividualParser @Inject() (
       .sequence
       .map(_.toSet)
 
-    val allTagList =
-      List("RESN", "SEX", "NAME", "FAMS", "FAMC") ++ eventsIor.right.fold(List.empty[String])(_.map(_.tag))
-
-    val ignoredContent: Ior[Seq[String], Map[String, String]] = node.children
-      .filterNot(child => allTagList.contains(child.name))
-      .map { node =>
-        Ior.Left(Seq(s"Line ${node.lineNumber}: `${node.line}` in individual is not supported"))
-      }
-      .foldLeft(Ior.Right(Map.empty): Ior[Seq[String], Map[String, String]]) {
-        case (result, element) =>
-          result.combine(element)
-      }
-
     for {
-      name      <- nameStructure
-      resn      <- resnIor
-      sex       <- sexIor
+      name      <- nameIor
+      fields    <- fieldsIor
       events    <- eventsIor
       famcLinks <- famcLinksIor
       famsLinks <- famsLinksIor
-      _         <- ignoredContent
     } yield {
       GedcomIndiBlock(
         name,
-        resn.getOrElse("RESN", None),
-        sex.getOrElse("SEX", ""),
+        fields.get("RESN").flatMap(ResnType.fromString),
+        fields.getOrElse("SEX", ""),
         gedcomHashIdTable.getIndividualIdFromString(jobId, xref),
         events,
         famcLinks,
@@ -163,41 +127,28 @@ class GedcomIndividualParser @Inject() (
     2 ROMN <NAME_ROMANIZED_VARIATION> // Not supported
      */
 
-    val tagList = List("NPFX", "GIVN", "NICK", "SPFX", "NSFX", "SURN")
-
     if (node.name != "NAME") {
       Ior.Left(List(s"Node `$node` is not a name structure"))
     } else {
       val nameIor: Ior[List[String], Map[String, String]] = gedcomCommonParser.readTagContent(node)
 
-      val tagsContent: Seq[Ior[List[String], Map[String, String]]] = tagList.map { tag =>
-        node.children.find(_.name == tag).fold(Ior.Right(Map.empty: Map[String, String])) { node =>
-          gedcomCommonParser.readTagContent(node)
-        }
-      }
+      val fieldsIor = gedcomCommonParser.readChildren(
+        Some(node),
+        supported = Set("NPFX", "GIVN", "NICK", "SPFX", "NSFX", "SURN")
+      )
 
-      val ignoredContent: Seq[Ior[Seq[String], Map[String, String]]] = node.children
-        .filterNot(child => tagList.contains(child.name))
-        .map { node =>
-          Ior.Left(Seq(s"Line ${node.lineNumber}: `${node.line}` in name is not supported"))
-        }
-
-      val mergedContent: Ior[Seq[String], Map[String, String]] =
-        (List(nameIor) ++ tagsContent ++ ignoredContent)
-          .foldLeft(Ior.Right(Map.empty): Ior[Seq[String], Map[String, String]]) {
-            case (result, element) =>
-              result.combine(element)
-          }
-
-      mergedContent.map { contents =>
+      for {
+        name   <- nameIor
+        fields <- fieldsIor
+      } yield {
         GedComPersonalNameStructure(
-          contents.getOrElse("NAME", ""),
-          contents.getOrElse("NPFX", ""),
-          contents.getOrElse("GIVN", ""),
-          contents.getOrElse("NICK", ""),
-          contents.getOrElse("SPFX", ""),
-          contents.getOrElse("NSFX", ""),
-          "surn"
+          name.getOrElse("NAME", ""),
+          fields.getOrElse("NPFX", ""),
+          fields.getOrElse("GIVN", ""),
+          fields.getOrElse("NICK", ""),
+          fields.getOrElse("SPFX", ""),
+          fields.getOrElse("NSFX", ""),
+          fields.getOrElse("SURN", ""),
         )
       }
     }
