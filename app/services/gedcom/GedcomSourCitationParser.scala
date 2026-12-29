@@ -2,13 +2,10 @@ package services.gedcom
 
 import javax.inject.Inject
 
-import anorm.BatchSql
-import anorm.NamedParameter
 import cats.data.Ior
 import com.google.inject.Singleton
 import models.gedcom.GedcomNode
 import models.gedcom.GedcomSourCitationBlock
-import models.gedcom.GedcomSourRecordBlock
 
 @Singleton
 class GedcomSourCitationParser @Inject() (
@@ -96,27 +93,5 @@ class GedcomSourCitationParser @Inject() (
         subm.getOrElse("_SUBM", "")
       )
     }
-  }
-
-  def gedcomSourCitationBlock2Sql(nodes: Seq[GedcomSourRecordBlock], base: Int): BatchSql = {
-    val sqlStatement =
-      """INSERT INTO `genea_sour_records` (`sour_records_id`, `sour_records_auth`, `sour_records_title`, `sour_records_abbr`, `sour_records_publ`, `sour_records_agnc`, `sour_records_rin`, `repo_id`, `base`)
-        |VALUES ({sour_records_id} + @startSourRecord, {sour_records_auth}, {sour_records_title}, {sour_records_abbr}, {sour_records_publ}, {sour_records_agnc}, {sour_records_rin}, {repo_id}, {base})""".stripMargin
-
-    val parameters = nodes.map { node =>
-      Seq[NamedParameter](
-        "sour_records_id"    -> node.id,
-        "sour_records_auth"  -> node.auth,
-        "sour_records_title" -> node.title,
-        "sour_records_abbr"  -> node.abbr,
-        "sour_records_publ"  -> node.publ,
-        "sour_records_agnc"  -> node.dataAgnc,
-        "sour_records_rin"   -> node.rin,
-        "repo_id"            -> node.repo,
-        "base"               -> base
-      )
-    }
-
-    BatchSql(sqlStatement, parameters.head, parameters.tail*)
   }
 }

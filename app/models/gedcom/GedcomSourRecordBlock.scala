@@ -2,9 +2,9 @@ package models.gedcom
 
 final case class GedcomSourRecordBlock(
     id: Int,
-    dataEven: String,
-    dataEvenDate: String,
-    dataEvenPlac: String,
+    dataEven: String,     // Not used
+    dataEvenDate: String, // Not used
+    dataEvenPlac: String, // Not used
     dataAgnc: String,
     auth: String,
     title: String,

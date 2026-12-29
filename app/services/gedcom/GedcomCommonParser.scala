@@ -113,7 +113,8 @@ class GedcomCommonParser @Inject() () {
           case _ => throw new RuntimeException(s"Could not find tag in `$head`")
         }
         if (block.tail.nonEmpty) {
-          val subTree: Seq[GedcomNode] = getListNodes(block.tail.iterator, level + 1, lineNumber + 1).toSeq
+          val subTree: Seq[GedcomNode] =
+            getListNodes(block.tail.iterator, level + 1, lineNumber + rootLineNumber + 1).toSeq
           GedcomNode(
             line = head,
             lineNumber = lineNumber + rootLineNumber,

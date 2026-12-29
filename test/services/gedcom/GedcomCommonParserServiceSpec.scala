@@ -1,5 +1,6 @@
 package services.gedcom
 
+import cats.data.Ior
 import models.gedcom.GedcomNode
 import testUtils.BaseSpec
 
@@ -145,6 +146,34 @@ class GedcomCommonParserServiceSpec extends BaseSpec {
 
       val result = sut.getListNodes(input, 1).toSeq
       result mustBe expected
+    }
+  }
+
+  "readChildren" must {
+    "warn about repeated and unsupported children" in {
+      val parent = GedcomNode(
+        name = "BIRT",
+        line = "1 BIRT",
+        lineNumber = 1,
+        level = 1,
+        xref = None,
+        content = None,
+        children = List(
+          GedcomNode("DATE", "2 DATE 1 JAN 1900", 2, 2, None, Some("1 JAN 1900"), List()),
+          GedcomNode("DATE", "2 DATE 2 JAN 1900", 3, 2, None, Some("2 JAN 1900"), List()),
+          GedcomNode("UNKNOWN", "2 UNKNOWN value", 4, 2, None, Some("value"), List())
+        )
+      )
+
+      val result = sut.readChildren(Some(parent), Set("DATE"))
+
+      result mustBe Ior.Both(
+        List(
+          "Line 3: `2 DATE 2 JAN 1900` in BIRT is repeated and has been ignored",
+          "Line 4: `2 UNKNOWN value` in BIRT is not supported"
+        ),
+        Map("DATE" -> "1 JAN 1900")
+      )
     }
   }
 

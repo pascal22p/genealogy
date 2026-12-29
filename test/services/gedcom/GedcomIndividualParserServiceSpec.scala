@@ -9,6 +9,7 @@ import models.gedcom.GedcomEventBlock
 import models.gedcom.GedcomIndiBlock
 import models.gedcom.GedcomNode
 import models.gedcom.GedcomPlaceBlock
+import models.gedcom.GedcomSourCitationBlock
 import repositories.JourneyCacheRepository
 import testUtils.BaseSpec
 
@@ -76,6 +77,24 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
   }
 
   "readIndiBlock" must {
+    "parse a source citation on an individual event" in {
+      val gedcom =
+        """0 @I1@ INDI
+          |1 NAME John /Doe/
+          |1 BIRT
+          |2 DATE 13 JUL 1776
+          |2 SOUR @S1@
+          |3 PAGE p. 42
+          |3 QUAY 3""".stripMargin
+
+      val input  = gedcomCommonParser.getListNodes(gedcom.linesIterator).toSeq.head
+      val result = sut.readIndiBlock(input, "citationJob")
+
+      result.right.map(_.events.flatMap(_.sourCitations)) mustBe Some(
+        List(GedcomSourCitationBlock("S1", "p. 42", "", "", "", "", Some(3), ""))
+      )
+    }
+
     "parse a INDI structure with no warning" in {
       /*
       """0 @I626@ INDI
@@ -131,61 +150,60 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
                 2,
                 None,
                 Some("13 JUL 1776"),
+                List()
+              ),
+              GedcomNode("PLAC", "2 PLAC Karlsruhe", 4, 2, None, Some("Karlsruhe"), List()),
+              GedcomNode(
+                "SOUR",
+                "3 SOUR @S1@",
+                4,
+                3,
+                Some("S1"),
+                None,
                 List(
+                  GedcomNode("PAGE", "4 PAGE Page", 5, 4, None, Some("Page"), List()),
                   GedcomNode(
-                    "SOUR",
-                    "3 SOUR @S1@",
+                    "EVEN",
+                    "4 EVEN Even",
+                    6,
                     4,
-                    3,
-                    Some("S1"),
+                    None,
+                    Some("Even"),
+                    List(GedcomNode("ROLE", "5 ROLE Role", 7, 5, None, Some("Role"), List()))
+                  ),
+                  GedcomNode(
+                    "DATA",
+                    "4 DATA",
+                    7,
+                    4,
+                    None,
                     None,
                     List(
-                      GedcomNode("PAGE", "4 PAGE Page", 5, 4, None, Some("Page"), List()),
+                      GedcomNode("DATE", "5 DATE 13 JUL 1776", 8, 5, None, Some("13 JUL 1776"), List()),
                       GedcomNode(
-                        "EVEN",
-                        "4 EVEN Even",
-                        6,
-                        4,
+                        "TEXT",
+                        "5 TEXT Some text",
+                        9,
+                        5,
                         None,
-                        Some("Even"),
-                        List(GedcomNode("ROLE", "5 ROLE Role", 7, 5, None, Some("Role"), List()))
-                      ),
-                      GedcomNode(
-                        "DATA",
-                        "4 DATA",
-                        7,
-                        4,
-                        None,
-                        None,
+                        Some("Some text"),
                         List(
-                          GedcomNode("DATE", "5 DATE 13 JUL 1776", 8, 5, None, Some("13 JUL 1776"), List()),
                           GedcomNode(
-                            "TEXT",
-                            "5 TEXT Some text",
-                            9,
-                            5,
+                            "CONT",
+                            "6 CONT More text on new line",
+                            10,
+                            6,
                             None,
-                            Some("Some text"),
-                            List(
-                              GedcomNode(
-                                "CONT",
-                                "6 CONT More text on new line",
-                                10,
-                                6,
-                                None,
-                                Some("More text on new line"),
-                                List()
-                              )
-                            )
+                            Some("More text on new line"),
+                            List()
                           )
                         )
-                      ),
-                      GedcomNode("QUAY", "Page", 11, 5, None, Some("3"), List())
+                      )
                     )
-                  )
+                  ),
+                  GedcomNode("QUAY", "Page", 11, 5, None, Some("3"), List())
                 )
-              ),
-              GedcomNode("PLAC", "2 PLAC Karlsruhe", 4, 2, None, Some("Karlsruhe"), List())
+              )
             )
           ),
           GedcomNode(
@@ -226,7 +244,18 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
               "BIRT",
               "13 JUL 1776",
               Some(GedcomPlaceBlock(id = 0, placeLine = "Karlsruhe", Map.empty, None, None, None)),
-              Seq.empty
+              List(
+                GedcomSourCitationBlock(
+                  "S1",
+                  "Page",
+                  "Even",
+                  "Role",
+                  "13 JUL 1776",
+                  "Some text\nMore text on new line",
+                  Some(3),
+                  ""
+                )
+              )
             ),
             GedcomEventBlock(
               "DEAT",

@@ -34,6 +34,7 @@ class GedcomHashIdTable @Inject() () {
     familyCounter.remove(jobId)
     placeCounter.remove(jobId)
     sourRecordCounter.remove(jobId)
+    sourCitationCounter.remove(jobId)
     ()
   }
 
