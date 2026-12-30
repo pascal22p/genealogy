@@ -22,9 +22,15 @@ class GedcomFamilyParserSpec extends BaseSpec {
   val gedcomHashIdTable                                  = new GedcomHashIdTable
   val gedcomSourCitationParser                           = new GedcomSourCitationParser(gedcomCommonParser)
   val gedcomPlaceParser: GedcomPlaceParser               =
-    new GedcomPlaceParser(gedcomHashIdTable, mockJourneyCacheRepository)
+    new GedcomPlaceParser(gedcomCommonParser, gedcomHashIdTable, mockJourneyCacheRepository)
   val gedcomEventParser =
-    new GedcomEventParser(gedcomSourCitationParser, gedcomHashIdTable, gedcomPlaceParser)
+    new GedcomEventParser(
+      gedcomSourCitationParser,
+      gedcomHashIdTable,
+      gedcomPlaceParser,
+      gedcomCommonParser,
+      new GedcomNoteLinkParser(gedcomCommonParser)
+    )
 
   val sut = new GedcomFamilyParser(
     gedcomCommonParser,

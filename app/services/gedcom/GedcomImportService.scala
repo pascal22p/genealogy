@@ -29,6 +29,7 @@ class GedcomImportService @Inject() (
     gedcomFamilyParser: GedcomFamilyParser,
     gedcomSourRecordParser: GedcomSourRecordParser,
     gedcomNoteRecordParser: GedcomNoteRecordParser,
+    gedcomNoteLinkParser: GedcomNoteLinkParser,
     gedcomEventParser: GedcomEventParser,
     gedcomPlaceParser: GedcomPlaceParser,
     gedcomHashIdTable: GedcomHashIdTable,
@@ -117,6 +118,13 @@ class GedcomImportService @Inject() (
         .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).right.map(sour => sour.id -> sour))
     )
 
+    // Only notes having a record can be linked, a dangling pointer would break the foreign key
+    val noteIds: Map[String, Int] = nodes
+      .filter(_.name == "NOTE")
+      .flatMap(_.xref.toList)
+      .map(xref => xref -> gedcomHashIdTable.getNoteIdFromString(jobId, xref))
+      .toMap
+
     val noteRecordsSqls = nodes.iterator
       .filter(_.name == "NOTE")
       .flatMap(node => gedcomNoteRecordParser.readNoteRecordBlock(node, jobId).right)
@@ -171,17 +179,38 @@ class GedcomImportService @Inject() (
     val indiSqls =
       indis.iterator.grouped(100).flatMap { indis =>
         Iterator.single(gedcomIndividualParser.gedcomIndiBlock2Sql(indis, base)) ++
-          gedcomEventParser.gedcomIndividualEventBlock2Sql(indis, base, jobId)
+          gedcomEventParser.gedcomIndividualEventBlock2Sql(indis, base, jobId, noteIds) ++
+          gedcomNoteLinkParser.noteLinks2Sql(
+            "rel_indi_notes",
+            "indi_id",
+            "@startIndi",
+            indis.flatMap(indi => indi.noteXrefs.map(indi.id -> _)),
+            noteIds
+          )
       }
     val familySqls =
       families.values.iterator.grouped(100).flatMap { families =>
         Iterator.single(gedcomFamilyParser.gedcomFamilyBlock2Sql(families, base)) ++
           gedcomFamilyParser.gedcomChildren2Sql(families).iterator ++
-          gedcomEventParser.gedcomFamilyEventBlock2Sql(families, base, jobId)
+          gedcomEventParser.gedcomFamilyEventBlock2Sql(families, base, jobId, noteIds) ++
+          gedcomNoteLinkParser.noteLinks2Sql(
+            "rel_familles_notes",
+            "familles_id",
+            "@startFamily",
+            families.flatMap(family => family.noteXrefs.map(family.id -> _)),
+            noteIds
+          )
       }
     val sourRecordsSqls =
       sourRecords.values.iterator.grouped(100).flatMap { sourRecords =>
-        Iterator.single(gedcomSourRecordParser.gedcomSourRecordBlock2Sql(sourRecords, base))
+        Iterator.single(gedcomSourRecordParser.gedcomSourRecordBlock2Sql(sourRecords, base)) ++
+          gedcomNoteLinkParser.noteLinks2Sql(
+            "rel_sour_records_notes",
+            "sour_records_id",
+            "@startSourRecord",
+            sourRecords.flatMap(sour => sour.noteXrefs.map(sour.id -> _)),
+            noteIds
+          )
       }
 
     val placesBlocks: Seq[GedcomPlaceBlock] =
@@ -189,7 +218,17 @@ class GedcomImportService @Inject() (
     val placesWithDivisions = gedcomPlaceParser.readPlaceLineName(placesBlocks)
     val placesSqls          = gedcomPlaceParser.placeBlocks2Sql(placesWithDivisions, base)
 
-    placesSqls ++ noteRecordsSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
+    // Uses every occurrence of a place: the same place can carry different notes
+    val placeNoteSqls = gedcomNoteLinkParser.noteLinks2Sql(
+      "rel_place_notes",
+      "place_id",
+      "@startPlace",
+      placesBlocks.flatMap(place => place.noteXrefs.map(place.id -> _)),
+      noteIds
+    )
+
+    // Order matters: notes and owners must be inserted before the links
+    placesSqls ++ noteRecordsSqls ++ placeNoteSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
   }
 
   def convertTree2SQLWarnings(nodes: Seq[GedcomNode], jobId: String): Iterator[String] = {
@@ -215,7 +254,8 @@ class GedcomImportService @Inject() (
         s"Line ${node.lineNumber}: `${node.line}` in root is not supported"
       }
 
-    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ noteRecordsWarnings ++ ignoredContent
+    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ noteRecordsWarnings ++
+      gedcomNoteLinkParser.readWarnings(nodes) ++ ignoredContent
   }
 
 }

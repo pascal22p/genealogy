@@ -15,7 +15,9 @@ import models.gedcom.GedcomNode
 class GedcomEventParser @Inject() (
     gedcomSourCitationParser: GedcomSourCitationParser,
     gedcomHashIdTable: GedcomHashIdTable,
-    gedcomPlaceParser: GedcomPlaceParser
+    gedcomPlaceParser: GedcomPlaceParser,
+    gedcomCommonParser: GedcomCommonParser,
+    gedcomNoteLinkParser: GedcomNoteLinkParser
 ) {
 
   private case class EventLink(table: String, ownerColumn: String, ownerOffset: String)
@@ -45,7 +47,7 @@ class GedcomEventParser @Inject() (
       .traverse(gedcomSourCitationParser.readSourCitationBlock)
 
     val unsupported = node.children
-      .filterNot(child => Set("DATE", "PLAC", "SOUR").contains(child.name))
+      .filterNot(child => Set("DATE", "PLAC", "SOUR").contains(child.name) || gedcomCommonParser.isNoteLink(child))
       .map(child => s"Line ${child.lineNumber}: `${child.line}` in event is not supported")
 
     Ior.Both(
@@ -54,22 +56,34 @@ class GedcomEventParser @Inject() (
         node.name,
         node.children.find(_.name == "DATE").flatMap(_.content).getOrElse(""),
         place.right.flatten,
-        citations.right.getOrElse(Seq.empty)
+        citations.right.getOrElse(Seq.empty),
+        gedcomCommonParser.readNoteLinks(node)
       )
     )
   }
 
-  def gedcomIndividualEventBlock2Sql(indis: Seq[GedcomIndiBlock], base: Int, jobId: String): Iterator[BatchSql] =
-    events2Sql(indis.flatMap(i => i.events.map(i.id -> _)), individualLink, base, jobId)
+  def gedcomIndividualEventBlock2Sql(
+      indis: Seq[GedcomIndiBlock],
+      base: Int,
+      jobId: String,
+      noteIds: Map[String, Int] = Map.empty
+  ): Iterator[BatchSql] =
+    events2Sql(indis.flatMap(i => i.events.map(i.id -> _)), individualLink, base, jobId, noteIds)
 
-  def gedcomFamilyEventBlock2Sql(families: Seq[GedcomFamilyBlock], base: Int, jobId: String): Iterator[BatchSql] =
-    events2Sql(families.flatMap(f => f.events.map(f.id -> _)), familyLink, base, jobId)
+  def gedcomFamilyEventBlock2Sql(
+      families: Seq[GedcomFamilyBlock],
+      base: Int,
+      jobId: String,
+      noteIds: Map[String, Int] = Map.empty
+  ): Iterator[BatchSql] =
+    events2Sql(families.flatMap(f => f.events.map(f.id -> _)), familyLink, base, jobId, noteIds)
 
   private def events2Sql(
       events: Seq[(Int, GedcomEventBlock)],
       link: EventLink,
       base: Int,
-      jobId: String
+      jobId: String,
+      noteIds: Map[String, Int]
   ): Iterator[BatchSql] = {
     val eventsWithId = events.map {
       case (ownerId, event) => (gedcomHashIdTable.getEventId(jobId), ownerId, event)
@@ -139,7 +153,21 @@ class GedcomEventParser @Inject() (
       batch(linkStatement, linkRows),
       batch(citationStatement, citationRows),
       batch(citationLinkStatement, citationLinkRows)
-    ).flatten.iterator
+    ).flatten.iterator ++
+      gedcomNoteLinkParser.noteLinks2Sql(
+        "rel_events_notes",
+        "events_details_id",
+        "@startEvent",
+        eventsWithId.flatMap { case (eventId, _, event) => event.noteXrefs.map(eventId -> _) },
+        noteIds
+      ) ++
+      gedcomNoteLinkParser.noteLinks2Sql(
+        "rel_sour_citations_notes",
+        "sour_citations_id",
+        "@startSourCitation",
+        citations.flatMap { case (_, citationId, citation) => citation.noteXrefs.map(citationId -> _) },
+        noteIds
+      )
   }
 
   private def batch(sql: String, rows: Seq[Seq[NamedParameter]]): Option[BatchSql] =

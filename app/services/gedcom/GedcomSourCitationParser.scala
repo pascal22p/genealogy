@@ -30,7 +30,7 @@ class GedcomSourCitationParser @Inject() (
     val xref = gedcomCommonParser.requireXref(node, "SOUR")
 
     val fieldsIor = gedcomCommonParser.readChildren(
-      Some(node),
+      Some(gedcomCommonParser.withoutNoteLinks(node)),
       supported = Set("PAGE", "QUAY", "_SUBM", "EVEN"),
       handledElsewhere = Set("DATA")
     )
@@ -58,7 +58,8 @@ class GedcomSourCitationParser @Inject() (
         fieldsData.getOrElse("DATE", ""),
         fieldsData.getOrElse("TEXT", ""),
         fields.get("QUAY").map(_.toInt),
-        fields.getOrElse("_SUBM", "")
+        fields.getOrElse("_SUBM", ""),
+        gedcomCommonParser.readNoteLinks(node)
       )
     }
   }

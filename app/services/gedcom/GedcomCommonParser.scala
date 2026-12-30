@@ -159,6 +159,15 @@ class GedcomCommonParser @Inject() () {
     else Ior.Right(result)
   }
 
+  /* A `NOTE @N1@` pointer to a note record. Inline notes have no xref and are not links */
+  def isNoteLink(node: GedcomNode): Boolean = node.name == "NOTE" && node.xref.isDefined
+
+  def readNoteLinks(node: GedcomNode): Seq[String] =
+    node.children.filter(isNoteLink).flatMap(_.xref.toList).distinct
+
+  def withoutNoteLinks(node: GedcomNode): GedcomNode =
+    node.copy(children = node.children.filterNot(isNoteLink))
+
   def readChildren(
       parent: Option[GedcomNode],
       supported: Set[String],

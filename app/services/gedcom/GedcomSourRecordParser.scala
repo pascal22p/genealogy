@@ -45,11 +45,12 @@ class GedcomSourRecordParser @Inject() (
     val xref = gedcomCommonParser.requireXref(node, "SOUR")
 
     val fieldsIor = gedcomCommonParser.readChildren(
-      Some(node),
+      Some(gedcomCommonParser.withoutNoteLinks(node)),
       supported = Set("TITL", "ABBR", "RIN", "REFN", "AUTH", "PUBL", "TEXT"),
       handledElsewhere = Set("DATA")
     )
-    val dataIor = gedcomCommonParser.readChildren(node.children.find(_.name == "DATA"), Set("AGNC"))
+    val dataNode = node.children.find(_.name == "DATA")
+    val dataIor  = gedcomCommonParser.readChildren(dataNode.map(gedcomCommonParser.withoutNoteLinks), Set("AGNC"))
 
     for {
       fields <- fieldsIor
@@ -68,7 +69,8 @@ class GedcomSourRecordParser @Inject() (
         fields.getOrElse("TEXT", ""),
         None,
         fields.getOrElse("REFN", ""),
-        fields.getOrElse("RIN", "")
+        fields.getOrElse("RIN", ""),
+        (gedcomCommonParser.readNoteLinks(node) ++ dataNode.toList.flatMap(gedcomCommonParser.readNoteLinks)).distinct
       )
     }
   }

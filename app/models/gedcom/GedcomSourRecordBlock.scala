@@ -13,5 +13,6 @@ final case class GedcomSourRecordBlock(
     text: String,
     repo: Option[Int],
     refn: String,
-    rin: String
+    rin: String,
+    noteXrefs: Seq[String] = Seq.empty
 )

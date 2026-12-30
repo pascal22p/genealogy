@@ -288,8 +288,32 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
         |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some title source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 36, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
         |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some nationality source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 37, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
         |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Text from marriage source., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 38, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)""".stripMargin,
-    "genea_notes" -> NotesTortureExpected.value,
-    "genea_infos" -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
+    "genea_notes"            -> NotesTortureExpected.value,
+    "rel_sour_records_notes" -> """(notes_id = 11, sour_records_id = 1)
+                                  |(notes_id = 12, sour_records_id = 2)""".stripMargin,
+    "rel_sour_citations_notes" -> """(notes_id = 8, sour_citations_id = 32)""",
+    "rel_indi_notes"           -> """(notes_id = 3, indi_id = 12)
+                                    |(notes_id = 14, indi_id = 7)
+                                    |(notes_id = 16, indi_id = 11)
+                                    |(notes_id = 17, indi_id = 6)
+                                    |(notes_id = 18, indi_id = 5)
+                                    |(notes_id = 19, indi_id = 4)
+                                    |(notes_id = 20, indi_id = 1)
+                                    |(notes_id = 21, indi_id = 2)
+                                    |(notes_id = 22, indi_id = 3)
+                                    |(notes_id = 23, indi_id = 15)
+                                    |(notes_id = 24, indi_id = 14)
+                                    |(notes_id = 25, indi_id = 13)
+                                    |(notes_id = 26, indi_id = 8)
+                                    |(notes_id = 27, indi_id = 10)""".stripMargin,
+    "rel_familles_notes" -> """(notes_id = 28, familles_id = 7)
+                              |(notes_id = 29, familles_id = 3)
+                              |(notes_id = 30, familles_id = 6)
+                              |(notes_id = 31, familles_id = 4)
+                              |(notes_id = 32, familles_id = 1)
+                              |(notes_id = 33, familles_id = 2)""".stripMargin,
+    "rel_events_notes" -> """(events_details_id = 19, notes_id = 6)""",
+    "genea_infos"      -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
   )
 
   "gedcom2sql" must {
@@ -365,6 +389,10 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
       result.foreach { (key, value) =>
         val expected = expectedOutput.getOrElse(key, "").split("\n")
         val actual   = value.split("\n")
+
+        if (key == "rel_events_notes") {
+          println(value)
+        }
 
         withClue(s" in table $key") {
           actual.zipAll(expected, "<missing row>", "<no row expected>").zipWithIndex.foreach {
