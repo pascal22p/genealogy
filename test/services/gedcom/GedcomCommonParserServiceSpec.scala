@@ -147,6 +147,25 @@ class GedcomCommonParserServiceSpec extends BaseSpec {
     }
   }
 
+  "getListNodes on level 0 lines" must {
+    def parse(line: String) = sut.getListNodes(Iterator(line)).toSeq.head
+
+    "keep the text after the tag, including its trailing space" in {
+      val node = parse("0 @N1@ NOTE Some text ")
+
+      (node.xref, node.name, node.content) mustBe ((Some("N1"), "NOTE", Some("Some text ")))
+    }
+
+    "have no content when nothing follows the tag" in {
+      parse("0 @I1@ INDI").content mustBe None
+      parse("0 HEAD").content mustBe None
+    }
+
+    "read a custom tag after an xref" in {
+      parse("0 @X1@ _FOO").name mustBe "_FOO"
+    }
+  }
+
   "readChildren" must {
     "skip children handled elsewhere without warning" in {
       val parent = sut
