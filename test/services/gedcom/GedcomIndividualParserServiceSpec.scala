@@ -21,9 +21,16 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
   val gedcomHashIdTable                                  = new GedcomHashIdTable
   val gedcomSourCitationParser                           = new GedcomSourCitationParser(gedcomCommonParser)
   val gedcomIndividualNameParser                         = new GedcomIndividualNameParser(gedcomCommonParser)
-  val gedcomPlaceParser: GedcomPlaceParser               = new GedcomPlaceParser(gedcomHashIdTable, mockJourneyCacheRepository)
-  val gedcomEventParser                                  = new GedcomEventParser(gedcomSourCitationParser, gedcomHashIdTable, gedcomPlaceParser)
-  val sut                                                = new GedcomIndividualParser(
+  val gedcomPlaceParser: GedcomPlaceParser               =
+    new GedcomPlaceParser(gedcomCommonParser, gedcomHashIdTable, mockJourneyCacheRepository)
+  val gedcomEventParser = new GedcomEventParser(
+    gedcomSourCitationParser,
+    gedcomHashIdTable,
+    gedcomPlaceParser,
+    gedcomCommonParser,
+    new GedcomNoteLinkParser(gedcomCommonParser)
+  )
+  val sut = new GedcomIndividualParser(
     gedcomCommonParser,
     gedcomHashIdTable,
     gedcomEventParser,

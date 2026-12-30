@@ -53,7 +53,7 @@ class GedcomIndividualParser @Inject() (
     val nameIor = gedcomIndividualNameParser.readNameBlock(node)
 
     val fieldsIor = gedcomCommonParser.readChildren(
-      Some(node),
+      Some(gedcomCommonParser.withoutNoteLinks(node)),
       supported = Set("RESN", "SEX"),
       handledElsewhere = Set("FAMS", "FAMC", "NAME") ++ Constants.individualsEvents.toSet
     )
@@ -101,7 +101,8 @@ class GedcomIndividualParser @Inject() (
         gedcomHashIdTable.getIndividualIdFromString(jobId, xref),
         events,
         famcLinks,
-        famsLinks
+        famsLinks,
+        gedcomCommonParser.readNoteLinks(node)
       )
     }
 

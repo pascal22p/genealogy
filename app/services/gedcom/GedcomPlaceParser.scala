@@ -19,6 +19,7 @@ import models.AuthenticatedRequest
 import repositories.JourneyCacheRepository
 
 class GedcomPlaceParser @Inject() (
+    gedcomCommonParser: GedcomCommonParser,
     gedcomHashIdTable: GedcomHashIdTable,
     journeyCacheRepository: JourneyCacheRepository
 )(
@@ -50,7 +51,7 @@ class GedcomPlaceParser @Inject() (
       .flatMap(geoCoordinateToDecimal)
 
     val ignoredContent: Seq[String] = node.children
-      .filterNot(child => Seq("INSEE", "MAP").contains(child.name))
+      .filterNot(child => Seq("INSEE", "MAP").contains(child.name) || gedcomCommonParser.isNoteLink(child))
       .map { node =>
         s"Line ${node.lineNumber}: `${node.line}` " +
           s"in Place is not supported"
@@ -73,7 +74,8 @@ class GedcomPlaceParser @Inject() (
           Map.empty,
           insee,
           latitude,
-          longitude
+          longitude,
+          gedcomCommonParser.readNoteLinks(node)
         )
       }
 

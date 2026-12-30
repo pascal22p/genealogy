@@ -8,5 +8,6 @@ final case class GedcomFamilyBlock(
     husb: Option[Int],
     children: Set[Int],
     events: Seq[GedcomEventBlock],
-    resn: Option[ResnType]
+    resn: Option[ResnType],
+    noteXrefs: Seq[String] = Seq.empty
 )

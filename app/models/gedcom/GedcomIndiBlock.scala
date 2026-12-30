@@ -9,5 +9,6 @@ final case class GedcomIndiBlock(
     id: Int,
     events: List[GedcomEventBlock],
     famcLinks: Set[Int],
-    famsLinks: Set[Int]
+    famsLinks: Set[Int],
+    noteXrefs: Seq[String] = Seq.empty
 )

@@ -197,12 +197,12 @@ DROP TABLE IF EXISTS `genea_notes`;
 CREATE TABLE `genea_notes` (
                                `notes_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
                                `base` mediumint(8) NOT NULL,
-                               `notes_text` text NOT NULL,
+                               `notes_text` mediumtext NOT NULL,
                                `notes_timestamp` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
                                PRIMARY KEY (`notes_id`),
                                KEY `base` (`base`),
                                CONSTRAINT `genea_notes_ibfk_1` FOREIGN KEY (`base`) REFERENCES `genea_infos` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3 COLLATE=utf8mb3_unicode_ci COMMENT='Liste des notes';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Liste des notes';
 
 
 DROP TABLE IF EXISTS `genea_permissions`;

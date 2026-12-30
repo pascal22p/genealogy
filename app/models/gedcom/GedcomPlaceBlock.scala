@@ -6,5 +6,6 @@ final case class GedcomPlaceBlock(
     placeDivisions: Map[PlaceSubdivisionMapping, String],
     insee: Option[Int],
     latitude: Option[Double],
-    longitude: Option[Double]
+    longitude: Option[Double],
+    noteXrefs: Seq[String] = Seq.empty
 )

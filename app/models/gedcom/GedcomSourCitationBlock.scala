@@ -8,5 +8,6 @@ final case class GedcomSourCitationBlock(
     dataDate: String,
     dataText: String,
     quay: Option[Int],
-    subm: String
+    subm: String,
+    noteXrefs: Seq[String] = Seq.empty
 )

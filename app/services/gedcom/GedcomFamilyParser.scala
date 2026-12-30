@@ -82,7 +82,7 @@ class GedcomFamilyParser @Inject() (
 
     val ignoredContent: Ior[Seq[String], Map[String, String]] = {
       val warnings = node.children
-        .filterNot(child => allTagList.contains(child.name))
+        .filterNot(child => allTagList.contains(child.name) || gedcomCommonParser.isNoteLink(child))
         .map(node => s"Line ${node.lineNumber}: `${node.line}` in family is not supported")
 
       if (warnings.isEmpty) {
@@ -106,7 +106,8 @@ class GedcomFamilyParser @Inject() (
         husb.map(gedcomHashIdTable.getIndividualIdFromString(jobId, _)),
         children.toSet.map(gedcomHashIdTable.getIndividualIdFromString(jobId, _)),
         events,
-        resn
+        resn,
+        gedcomCommonParser.readNoteLinks(node)
       )
     }
 
