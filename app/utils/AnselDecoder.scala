@@ -98,13 +98,13 @@ private[utils] object AnselDecoder {
             if (code < 0x80) code.toChar
             else spacingCharacters.getOrElse(code, '\uFFFD')
           val _ = result.append(character)
-          val _ = result.append(pendingDiacritics.toString)
+          val _ = result.append(pendingDiacritics.reverse)
           pendingDiacritics.clear()
       }
     }
 
     // Preserve a trailing unattached mark rather than silently dropping it.
-    val _ = result.append(pendingDiacritics.toString)
+    val _ = result.append(pendingDiacritics.reverse)
     Normalizer.normalize(result.toString, Normalizer.Form.NFC)
   }
 
