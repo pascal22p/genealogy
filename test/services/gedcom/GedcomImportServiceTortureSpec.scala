@@ -29,6 +29,7 @@ import org.mockito.Mockito.when
 import play.api.mvc.AnyContentAsEmpty
 import play.api.test.FakeRequest
 import testUtils.MariadbHelper
+import testUtils.NotesTortureExpected
 
 class GedcomImportServiceTortureSpec extends MariadbHelper {
 
@@ -287,6 +288,7 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
         |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some title source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 36, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
         |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Some nationality source text., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 37, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)
         |(sour_citations_even = , sour_citations_data_dates = 31 DEC 1900, sour_citations_even_role = , sour_citations_data_text = Text from marriage source., base = 1, sour_citations_subm = , sour_citations_quay = Some(3), sour_citations_page = 42, sour_citations_id = 38, sour_records_id = 1, sour_citations_timestamp = xxxx-xx-xx xx:xx:xx)""".stripMargin,
+    "genea_notes" -> NotesTortureExpected.value,
     "genea_infos" -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
   )
 
@@ -363,10 +365,6 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
       result.foreach { (key, value) =>
         val expected = expectedOutput.getOrElse(key, "").split("\n")
         val actual   = value.split("\n")
-
-        if (key == "genea_sour_citations") {
-          println(value)
-        }
 
         withClue(s" in table $key") {
           actual.zipAll(expected, "<missing row>", "<no row expected>").zipWithIndex.foreach {
