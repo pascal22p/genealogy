@@ -147,221 +147,221 @@ object NotesTortureExpected {
       |These notes have all possible accented characters. How many of the characters are represented correctly? Even programs that fully support ANSEL will not draw all these accented characters correctly. Many of them correspond to accents that can not be found in any langauge and therefore do not correspond to any computer fonts.
       |
       |code: E0 (Unicode: hook above, 0309) low rising tone mark
-      |àAàBàCàDàEàFàGàHàIàJàKàLàM
-      |àNàOàPàQàRàSàTàUàVàWàXàYàZ
-      |àaàbàcàdàeàfàgàhàiàjàkàlàm
-      |ànàoàpàqàràsàtàuàvàwàxàyàz
+      |ẢB̉C̉D̉ẺF̉G̉H̉ỈJ̉K̉L̉M̉
+      |N̉ỎP̉Q̉R̉S̉T̉ỦV̉W̉X̉ỶZ̉
+      |ảb̉c̉d̉ẻf̉g̉h̉ỉj̉k̉l̉m̉
+      |n̉ỏp̉q̉r̉s̉t̉ủv̉w̉x̉ỷz̉
       |
       |code: E1 (Unicode: grave, 0300) grave accent
-      |ÀáBáCáDÈáFáGáHÌáJáKáLáM
-      |áNÒáPáQáRáSáTÙáVáWáXáYáZ
-      |àábácádèáfágáhìájákálám
-      |ánòápáqárásátùáváwáxáyáz
+      |ÀB̀C̀D̀ÈF̀G̀H̀ÌJ̀K̀L̀M̀
+      |ǸÒP̀Q̀R̀S̀T̀ÙV̀ẀX̀ỲZ̀
+      |àb̀c̀d̀èf̀g̀h̀ìj̀k̀l̀m̀
+      |ǹòp̀q̀r̀s̀t̀ùv̀ẁx̀ỳz̀
       |
       |code: E2 (Unicode: acute, 0301) acute accent:
-      |ÁâBâCâDÉâFâGâHÍâJâKâLâM
-      |âNÓâPâQâRâSâTÚâVâWâXÝâZ
-      |áâbâcâdéâfâgâhíâjâkâlâm
-      |âníâpâqârâsâtúâvâwâxýâz
+      |ÁB́ĆD́ÉF́ǴH́ÍJ́ḰĹḾ
+      |ŃÓṔQ́ŔŚT́ÚV́ẂX́ÝŹ
+      |áb́ćd́éf́ǵh́íj́ḱĺḿ
+      |ńíṕq́ŕśt́úv́ẃx́ýź
       |
       |code: E3 (Unicode: circumflex, 0302) circumflex accent
-      |ÂãBãCãDÊãFãGãHÎãJãKãLãM
-      |ãNÔãPãQãRãSãTÛãVãWãXãYãZ
-      |âãbãcãdêãfãgãhîãjãkãlãm
-      |ãnôãpãqãrãsãtûãvãwãxãyãz
+      |ÂB̂ĈD̂ÊF̂ĜĤÎĴK̂L̂M̂
+      |N̂ÔP̂Q̂R̂ŜT̂ÛV̂ŴX̂ŶẐ
+      |âb̂ĉd̂êf̂ĝĥîĵk̂l̂m̂
+      |n̂ôp̂q̂r̂ŝt̂ûv̂ŵx̂ŷẑ
       |
       |code: E4 (Unicode: tilde, 0303) tilde
-      |äAäBäCäDäEäFäGäHäIäJäKäLäM
-      |äNäOäPäQäRäSäTäUäVäWäXäYäZ
-      |äNäbäcädäeäfägähäiäjäkäläm
-      |änäoäpäqäräsätäuäväwäxäyäz
+      |ÃB̃C̃D̃ẼF̃G̃H̃ĨJ̃K̃L̃M̃
+      |ÑÕP̃Q̃R̃S̃T̃ŨṼW̃X̃ỸZ̃
+      |Ñb̃c̃d̃ẽf̃g̃h̃ĩj̃k̃l̃m̃
+      |ñõp̃q̃r̃s̃t̃ũṽw̃x̃ỹz̃
       |
       |code: E5 (Unicode: macron, 0304) macron
-      |åAåBåCåDåEåFåGåHåIåJåKåLåM
-      |åNåOåPåQåRåSåTåUåVåWåXåYåZ
-      |åaåbåcådåeåfågåhåiåjåkålåm
-      |ånåoåpåqåråsåtåuåvåwåxåyåz
+      |ĀB̄C̄D̄ĒF̄ḠH̄ĪJ̄K̄L̄M̄
+      |N̄ŌP̄Q̄R̄S̄T̄ŪV̄W̄X̄ȲZ̄
+      |āb̄c̄d̄ēf̄ḡh̄īj̄k̄l̄m̄
+      |n̄ōp̄q̄r̄s̄t̄ūv̄w̄x̄ȳz̄
       |
       |code: E6 (Unicode: breve, 0306) breve
-      |æAæBæCæDæEæFæGæHæIæJæKæLæM
-      |æNæOæPæQæRæSæTæUæVæWæXæYæZ
-      |æaæbæcædæeæfægæhæiæjækælæm
-      |ænæoæpæqæræsætæuævæwæxæyæz
+      |ĂB̆C̆D̆ĔF̆ĞH̆ĬJ̆K̆L̆M̆
+      |N̆ŎP̆Q̆R̆S̆T̆ŬV̆W̆X̆Y̆Z̆
+      |ăb̆c̆d̆ĕf̆ğh̆ĭj̆k̆l̆m̆
+      |n̆ŏp̆q̆r̆s̆t̆ŭv̆w̆x̆y̆z̆
       |
       |code: E7 (Unicode: dot above, 0307) dot above
-      |çAçBçCçDçEçFçGçHçIçJçKçLçM
-      |çNçOçPçQçRçSçTçUçVçWçXçYçZ
-      |çaçbçcçdçeçfçgçhçiçjçkçlçm
-      |çnçoçpçqçrçsçtçuçvçwçxçyçz
+      |ȦḂĊḊĖḞĠḢİJ̇K̇L̇Ṁ
+      |ṄȮṖQ̇ṘṠṪU̇V̇ẆẊẎŻ
+      |ȧḃċḋėḟġḣi̇j̇k̇l̇ṁ
+      |ṅȯṗq̇ṙṡṫu̇v̇ẇẋẏż
       |
       |code: E8 (Unicode: diaeresis, 0308) umlaut (dieresis)
-      |ÄèBèCèDËèFèGèHÏèJèKèLèM
-      |èNÖèPèQèRèSèTÜèVèWèXèZ
-      |äèbècèdëèfègèhïèjèkèlèm
-      |ènöèpèqèrèsètüèvèwèxÿèz
+      |ÄB̈C̈D̈ËF̈G̈ḦÏJ̈K̈L̈M̈
+      |N̈ÖP̈Q̈R̈S̈T̈ÜV̈ẄẌŸZ̈
+      |äb̈c̈d̈ëf̈g̈ḧïj̈k̈l̈m̈
+      |n̈öp̈q̈r̈s̈ẗüv̈ẅẍÿz̈
       |
       |code: E9 (Unicode: caron, 030C) hacek
-      |éAéBéCéDéEéFéGéHéIéJéKéLéM
-      |éNéOéPéQéRéSéTéUéVéWéXéYéZ
-      |éaébécédéeéfégéhéiéjékélém
-      |énéoépéqérésétéuévéwéxéyéz
+      |ǍB̌ČĎĚF̌ǦȞǏJ̌ǨĽM̌
+      |ŇǑP̌Q̌ŘŠŤǓV̌W̌X̌Y̌Ž
+      |ǎb̌čďěf̌ǧȟǐǰǩľm̌
+      |ňǒp̌q̌řšťǔv̌w̌x̌y̌ž
       |
       |code: EA (Unicode: ring above, 030A) circle above (angstrom)
-      |êAêBêCêDêEêFêGêHêIêJêKêLêM
-      |êNêOêPêQêRêSêTêUêVêWêXêYêZ
-      |êaêbêcêdêeêfêgêhêiêjêkêlêm
-      |ênêoêpêqêrêsêtêuêvêwêxêyêz
+      |ÅB̊C̊D̊E̊F̊G̊H̊I̊J̊K̊L̊M̊
+      |N̊O̊P̊Q̊R̊S̊T̊ŮV̊W̊X̊Y̊Z̊
+      |åb̊c̊d̊e̊f̊g̊h̊i̊j̊k̊l̊m̊
+      |n̊o̊p̊q̊r̊s̊t̊ův̊ẘx̊ẙz̊
       |
       |code: EB (Unicode: ligature left half, FE20) ligature, left half
-      |ëAëBëCëDëEëFëGëHëIëJëKëLëM
-      |ëNëOëPëQëRëSëTëUëVëWëXëYëZ
-      |ëaëbëcëdëeëfëgëhëiëjëkëlëm
-      |ënëoëpëqërësëtëuëvëwëxëyëz
+      |A︠B︠C︠D︠E︠F︠G︠H︠I︠J︠K︠L︠M︠
+      |N︠O︠P︠Q︠R︠S︠T︠U︠V︠W︠X︠Y︠Z︠
+      |a︠b︠c︠d︠e︠f︠g︠h︠i︠j︠k︠l︠m︠
+      |n︠o︠p︠q︠r︠s︠t︠u︠v︠w︠x︠y︠z︠
       |
       |code: EC (Unicode: ligature right half, FE21) ligature, right half
-      |ìAìBìCìDìEìFìGìHìIìJìKìLìM
-      |ìNìOìPìQìRìSìTìUìVìWìXìYìZ
-      |ìaìbìcìdìeìfìgìhìiìjìkìlìm
-      |ìnìoìpìqìrìsìtìuìvìwìxìyìz
+      |A︡B︡C︡D︡E︡F︡G︡H︡I︡J︡K︡L︡M︡
+      |N︡O︡P︡Q︡R︡S︡T︡U︡V︡W︡X︡Y︡Z︡
+      |a︡b︡c︡d︡e︡f︡g︡h︡i︡j︡k︡l︡m︡
+      |n︡o︡p︡q︡r︡s︡t︡u︡v︡w︡x︡y︡z︡
       |
       |code: ED (Unicode: comma above right, 0315) high comma, off center
-      |íAíBíCíDíEíFíGíHíIíJíKíLíM
-      |íNíOíPíQíRíSíTíUíVíWíXíYíZ
-      |íaíbícídíeífígíhíiíjíkílím
-      |íníoípíqírísítíuívíwíxíyíz
+      |A̕B̕C̕D̕E̕F̕G̕H̕I̕J̕K̕L̕M̕
+      |N̕O̕P̕Q̕R̕S̕T̕U̕V̕W̕X̕Y̕Z̕
+      |a̕b̕c̕d̕e̕f̕g̕h̕i̕j̕k̕l̕m̕
+      |n̕o̕p̕q̕r̕s̕t̕u̕v̕w̕x̕y̕z̕
       |
       |code: EE (Unicode: double acute, 030B) double acute accent
-      |îAîBîCîDîEîFîGîHîIîJîKîLîM
-      |îNîOîPîQîRîSîTîUîVîWîXîYîZ
-      |îaîbîcîdîeîfîgîhîiîjîkîlîm
-      |înîoîpîqîrîsîtîuîvîwîxîyîz
+      |A̋B̋C̋D̋E̋F̋G̋H̋I̋J̋K̋L̋M̋
+      |N̋ŐP̋Q̋R̋S̋T̋ŰV̋W̋X̋Y̋Z̋
+      |a̋b̋c̋d̋e̋f̋g̋h̋i̋j̋k̋l̋m̋
+      |n̋őp̋q̋r̋s̋t̋űv̋w̋x̋y̋z̋
       |
       |code: EF (Unicode: candrabindu, 0310) candrabindu
-      |ïAïBïCïDïEïFïGïHïIïJïKïLïM
-      |ïNïOïPïQïRïSïTïUïVïWïXïYïZ
-      |ïaïbïcïdïeïfïgïhïiïjïkïlïm
-      |ïnïoïpïqïrïsïtïuïvïwïxïyïz
+      |A̐B̐C̐D̐E̐F̐G̐H̐I̐J̐K̐L̐M̐
+      |N̐O̐P̐Q̐R̐S̐T̐U̐V̐W̐X̐Y̐Z̐
+      |a̐b̐c̐d̐e̐f̐g̐h̐i̐j̐k̐l̐m̐
+      |n̐o̐p̐q̐r̐s̐t̐u̐v̐w̐x̐y̐z̐
       |
       |code: F0 (Unicode: cedilla, 0327) cedilla
-      |ðAðBÇðDðEðFðGðHðIðJðKðLðM
-      |ðNðOðPðQðRðSðTðUðVðWðXðYðZ
-      |ðaðbçðdðeðfðgðhðiðjðkðlðm
-      |ðnðoðpðqðrðsðtðuðvðwðxðyðz
+      |A̧B̧ÇḐȨF̧ĢḨI̧J̧ĶĻM̧
+      |ŅO̧P̧Q̧ŖŞŢU̧V̧W̧X̧Y̧Z̧
+      |a̧b̧çḑȩf̧ģḩi̧j̧ķļm̧
+      |ņo̧p̧q̧ŗşţu̧v̧w̧x̧y̧z̧
       |
       |code: F1 (Unicode: ogonek, 0328) right hook
-      |ñAñBñCñDñEñFñGñHñIñJñKñLñM
-      |ñNñOñPñQñRñSñTñUñVñWñXñYñZ
-      |ñañbñcñdñeñfñgñhñiñjñkñlñm
-      |ñnñoñpñqñrñsñtñuñvñwñxñyñz
+      |ĄB̨C̨D̨ĘF̨G̨H̨ĮJ̨K̨L̨M̨
+      |N̨ǪP̨Q̨R̨S̨T̨ŲV̨W̨X̨Y̨Z̨
+      |ąb̨c̨d̨ęf̨g̨h̨įj̨k̨l̨m̨
+      |n̨ǫp̨q̨r̨s̨t̨ųv̨w̨x̨y̨z̨
       |
       |code: F2 (Unicode: dot below, 0323) dot below
-      |òAòBòCòDòEòFòGòHòIòJòKòLòM
-      |òNòOòPòQòRòSòTòUòVòWòXòYòZ
-      |òaòbòcòdòeòfògòhòiòjòkòlòm
-      |ònòoòpòqòròsòtòuòvòwòxòyòz
+      |ẠḄC̣ḌẸF̣G̣ḤỊJ̣ḲḶṂ
+      |ṆỌP̣Q̣ṚṢṬỤṾẈX̣ỴẒ
+      |ạḅc̣ḍẹf̣g̣ḥịj̣ḳḷṃ
+      |ṇọp̣q̣ṛṣṭụṿẉx̣ỵẓ
       |
       |code: F3 (Unicode: diaeresis below, 0324) double dot below
-      |óAóBóCóDóEóFóGóHóIóJóKóLóM
-      |óNóOóPóQóRóSóTóUóVóWóXóYóZ
-      |óaóbócódóeófógóhóiójókólóm
-      |ónóoópóqórósótóuóvówóxóyóz
+      |A̤B̤C̤D̤E̤F̤G̤H̤I̤J̤K̤L̤M̤
+      |N̤O̤P̤Q̤R̤S̤T̤ṲV̤W̤X̤Y̤Z̤
+      |a̤b̤c̤d̤e̤f̤g̤h̤i̤j̤k̤l̤m̤
+      |n̤o̤p̤q̤r̤s̤t̤ṳv̤w̤x̤y̤z̤
       |
       |code: F4 (Unicode: ring below, 0325) circle below
-      |ôAôBôCôDôEôFôGôHôIôJôKôLôM
-      |ôNôOôPôQôRôSôTôUôVôWôXôYôZ
-      |ôaôbôcôdôeôfôgôhôiôjôkôlôm
-      |ônôoôpôqôrôsôtôuôvôwôxôyôz
+      |ḀB̥C̥D̥E̥F̥G̥H̥I̥J̥K̥L̥M̥
+      |N̥O̥P̥Q̥R̥S̥T̥U̥V̥W̥X̥Y̥Z̥
+      |ḁb̥c̥d̥e̥f̥g̥h̥i̥j̥k̥l̥m̥
+      |n̥o̥p̥q̥r̥s̥t̥u̥v̥w̥x̥y̥z̥
       |
       |code: F5 (Unicode: double low line, 0333) double underscore
-      |õAõBõCõDõEõFõGõHõIõJõKõLõM
-      |õNõOõPõQõRõSõTõUõVõWõXõYõZ
-      |õaõbõcõdõeõfõgõhõiõjõkõlõm
-      |õnõoõpõqõrõsõtõuõvõwõxõyõz
+      |A̳B̳C̳D̳E̳F̳G̳H̳I̳J̳K̳L̳M̳
+      |N̳O̳P̳Q̳R̳S̳T̳U̳V̳W̳X̳Y̳Z̳
+      |a̳b̳c̳d̳e̳f̳g̳h̳i̳j̳k̳l̳m̳
+      |n̳o̳p̳q̳r̳s̳t̳u̳v̳w̳x̳y̳z̳
       |
       |code: F6 (Unicode: line below, 0332) underscore
-      |öAöBöCöDöEöFöGöHöIöJöKöLöM
-      |öNöOöPöQöRöSöTöUöVöWöXöYöZ
-      |öaöböcödöeöfögöhöiöjökölöm
-      |önöoöpöqörösötöuövöwöxöyöz
+      |A̲B̲C̲D̲E̲F̲G̲H̲I̲J̲K̲L̲M̲
+      |N̲O̲P̲Q̲R̲S̲T̲U̲V̲W̲X̲Y̲Z̲
+      |a̲b̲c̲d̲e̲f̲g̲h̲i̲j̲k̲l̲m̲
+      |n̲o̲p̲q̲r̲s̲t̲u̲v̲w̲x̲y̲z̲
       |
       |code: F7 (Unicode: comma below, 0326) left hook
-      |÷A÷B÷C÷D÷E÷F÷G÷H÷I÷J÷K÷L÷M
-      |÷N÷O÷P÷Q÷R÷S÷T÷U÷V÷W÷X÷Y÷Z
-      |÷a÷b÷c÷d÷e÷f÷g÷h÷i÷j÷k÷l÷m
-      |÷n÷o÷p÷q÷r÷s÷t÷u÷v÷w÷x÷y÷z
+      |A̦B̦C̦D̦E̦F̦G̦H̦I̦J̦K̦L̦M̦
+      |N̦O̦P̦Q̦R̦ȘȚU̦V̦W̦X̦Y̦Z̦
+      |a̦b̦c̦d̦e̦f̦g̦h̦i̦j̦k̦l̦m̦
+      |n̦o̦p̦q̦r̦șțu̦v̦w̦x̦y̦z̦
       |
       |code: F8 (Unicode: left half ring below, 031C) right cedilla
-      |øAøBøCøDøEøFøGøHøIøJøKøLøM
-      |øNøOøPøQøRøSøTøUøVøWøXøYøZ
-      |øaøbøcødøeøføgøhøiøjøkøløm
-      |ønøoøpøqørøsøtøuøvøwøxøyøz
+      |A̜B̜C̜D̜E̜F̜G̜H̜I̜J̜K̜L̜M̜
+      |N̜O̜P̜Q̜R̜S̜T̜U̜V̜W̜X̜Y̜Z̜
+      |a̜b̜c̜d̜e̜f̜g̜h̜i̜j̜k̜l̜m̜
+      |n̜o̜p̜q̜r̜s̜t̜u̜v̜w̜x̜y̜z̜
       |
       |code: F9 (Unicode: breve below, 032E) half circle below
-      |ùAùBùCùDùEùFùGùHùIùJùKùLùM
-      |ùNùOùPùQùRùSùTùUùVùWùXùYùZ
-      |ùaùbùcùdùeùfùgùhùiùjùkùlùm
-      |ùnùoùpùqùrùsùtùuùvùwùxùyùz
+      |A̮B̮C̮D̮E̮F̮G̮ḪI̮J̮K̮L̮M̮
+      |N̮O̮P̮Q̮R̮S̮T̮U̮V̮W̮X̮Y̮Z̮
+      |a̮b̮c̮d̮e̮f̮g̮ḫi̮j̮k̮l̮m̮
+      |n̮o̮p̮q̮r̮s̮t̮u̮v̮w̮x̮y̮z̮
       |
       |code: FA (Unicode: double tilde left half, FE22) double tilde, left half
-      |úAúBúCúDúEúFúGúHúIúJúKúLúM
-      |úNúOúPúQúRúSúTúUúVúWúXúYúZ
-      |úaúbúcúdúeúfúgúhúiújúkúlúm
-      |únúoúpúqúrúsútúuúvúwúxúyúz
+      |A︢B︢C︢D︢E︢F︢G︢H︢I︢J︢K︢L︢M︢
+      |N︢O︢P︢Q︢R︢S︢T︢U︢V︢W︢X︢Y︢Z︢
+      |a︢b︢c︢d︢e︢f︢g︢h︢i︢j︢k︢l︢m︢
+      |n︢o︢p︢q︢r︢s︢t︢u︢v︢w︢x︢y︢z︢
       |
       |code: FB (Unicode: double tilde right half, FE23) double tilde, right half
-      |ûAûBûCûDûEûFûGûHûIûJûKûLûM
-      |ûNûOûPûQûRûSûTûUûVûWûXûYûZ
-      |ûaûbûcûdûeûfûgûhûiûjûkûlûm
-      |ûnûoûpûqûrûsûtûuûvûwûxûyûz
+      |A︣B︣C︣D︣E︣F︣G︣H︣I︣J︣K︣L︣M︣
+      |N︣O︣P︣Q︣R︣S︣T︣U︣V︣W︣X︣Y︣Z︣
+      |a︣b︣c︣d︣e︣f︣g︣h︣i︣j︣k︣l︣m︣
+      |n︣o︣p︣q︣r︣s︣t︣u︣v︣w︣x︣y︣z︣
       |
       |code: FE (Unicode: comma above, 0313) high comma, centered
-      |þAþBþCþDþEþFþGþHþIþJþKþLþM
-      |þNþOþPþQþRþSþTþUþVþWþXþYþZ
-      |þaþbþcþdþeþfþgþhþiþjþkþlþm
-      |þnþoþpþqþrþsþtþuþvþwþxþyþz, notes_timestamp = xxxx-xx-xx xx:xx:xx)
+      |A̓B̓C̓D̓E̓F̓G̓H̓I̓J̓K̓L̓M̓
+      |N̓O̓P̓Q̓R̓S̓T̓U̓V̓W̓X̓Y̓Z̓
+      |a̓b̓c̓d̓e̓f̓g̓h̓i̓j̓k̓l̓m̓
+      |n̓o̓p̓q̓r̓s̓t̓u̓v̓w̓x̓y̓z̓, notes_timestamp = xxxx-xx-xx xx:xx:xx)
       |(notes_id = 21, base = 1, notes_text = Comments on "Lucy Special ANSEL" INDIVIDUAL Record.
       |
       |The following are the special characters supported by the ANSEL character set. The first two letters are the Hex code. The following text describes the character. Finally, that character, or a character as close as possible to that character, should appear in the parentheses.
       |
-      |A1 slash l - uppercase (¡)
-      |A2 slash o - uppercase (¢)
-      |A3 slash d - uppercase (£)
-      |A4 thorn - uppercase (¤)
-      |A5 ligature ae - uppercase (¥)
-      |A6 ligature oe - uppercase (¦)
-      |A7 single prime (§)
-      |A8 middle dot (¨)
-      |A9 musical flat (©)
-      |AA registered sign (ª)
-      |AB plus-or-minus («)
-      |AC hook o - uppercase (¬)
-      |AD hook u - uppercase ()
-      |AE left half ring (®)
-      |BO right half ring (°)
-      |B1 slash l - lowercase (±)
-      |B2 slash o - lowercase (²)
-      |B3 slash d - lowercase (³)
-      |B4 thorn - lowercase (´)
-      |B5 ligature ae - lowercase (µ)
-      |B6 ligature oe - lowercase (¶)
-      |B7 double prime (·)
-      |B8 dotless i - lowercase (¸)
-      |B9 british pound (¹)
-      |BA eth (º)
-      |BC hook o - lowercase (¼)
-      |BD hook u - lowercase (½)
-      |BE empty box - LDS extension (¾)
-      |BF black box - LDS extensions (¿)
-      |CO degree sign (À)
-      |C1 script l (Á)
-      |C2 phonograph copyright mark (Â)
-      |C3 copyright symbol (Ã)
-      |C4 musical sharp (Ä)
-      |C5 inverted question mark (Å)
-      |C6 inverted exclamation mark (Æ)
-      |CD midline e - LDS extension (Í)
-      |CE midline o - LDS extension (Î)
-      |CF es zet (Ï), notes_timestamp = xxxx-xx-xx xx:xx:xx)
+      |A1 slash l - uppercase (Ł)
+      |A2 slash o - uppercase (Ø)
+      |A3 slash d - uppercase (Đ)
+      |A4 thorn - uppercase (Þ)
+      |A5 ligature ae - uppercase (Æ)
+      |A6 ligature oe - uppercase (Œ)
+      |A7 single prime (ʹ)
+      |A8 middle dot (·)
+      |A9 musical flat (♭)
+      |AA registered sign (®)
+      |AB plus-or-minus (±)
+      |AC hook o - uppercase (Ơ)
+      |AD hook u - uppercase (Ư)
+      |AE left half ring (ʼ)
+      |BO right half ring (ʻ)
+      |B1 slash l - lowercase (ł)
+      |B2 slash o - lowercase (ø)
+      |B3 slash d - lowercase (đ)
+      |B4 thorn - lowercase (þ)
+      |B5 ligature ae - lowercase (æ)
+      |B6 ligature oe - lowercase (œ)
+      |B7 double prime (ʺ)
+      |B8 dotless i - lowercase (ı)
+      |B9 british pound (£)
+      |BA eth (ð)
+      |BC hook o - lowercase (ơ)
+      |BD hook u - lowercase (ư)
+      |BE empty box - LDS extension (□)
+      |BF black box - LDS extensions (■)
+      |CO degree sign (°)
+      |C1 script l (ℓ)
+      |C2 phonograph copyright mark (℗)
+      |C3 copyright symbol (©)
+      |C4 musical sharp (♯)
+      |C5 inverted question mark (¿)
+      |C6 inverted exclamation mark (¡)
+      |CD midline e - LDS extension (e)
+      |CE midline o - LDS extension (o)
+      |CF es zet (ß), notes_timestamp = xxxx-xx-xx xx:xx:xx)
       |(notes_id = 22, base = 1, notes_text = Comments on "Teresa Mary Caregiver" INDIVIDUAL Record.
       |
       |This record is the adoptive mother of "Joseph Tag Torture". She is linked to a family record, but there is no husband in that record., notes_timestamp = xxxx-xx-xx xx:xx:xx)

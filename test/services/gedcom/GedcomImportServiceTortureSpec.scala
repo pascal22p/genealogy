@@ -366,10 +366,6 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
         val expected = expectedOutput.getOrElse(key, "").split("\n")
         val actual   = value.split("\n")
 
-        if (key == "genea_notes") {
-          println(value)
-        }
-
         withClue(s" in table $key") {
           actual.zipAll(expected, "<missing row>", "<no row expected>").zipWithIndex.foreach {
             case ((actualLine, expectedLine), index) =>
