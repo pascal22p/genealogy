@@ -3,6 +3,7 @@ package services.gedcom
 import scala.concurrent.ExecutionContext
 import scala.concurrent.ExecutionContext.global
 
+import anorm.NamedParameter
 import cats.data.Ior
 import models.gedcom.GedcomEventBlock
 import models.gedcom.GedcomFamilyBlock
@@ -243,6 +244,32 @@ class GedcomFamilyParserSpec extends BaseSpec {
     "fail when the tag is not FAM and there is no xref" in {
       val error = intercept[RuntimeException](read("0 NOTE"))
       error.getMessage mustBe "line 1: `0 NOTE` tag name is invalid FAM is expected and xref is missing"
+    }
+  }
+
+  "gedcomChildren2Sql" must {
+    def family(id: Int, children: Set[Int]) =
+      GedcomFamilyBlock(id, None, None, children, Seq.empty, None)
+
+    "return None when no family has children" in {
+      sut.gedcomChildren2Sql(Seq(family(0, Set.empty), family(1, Set.empty))) mustBe None
+    }
+
+    "return None for no families" in {
+      sut.gedcomChildren2Sql(Seq.empty) mustBe None
+    }
+
+    "create one row per child, skipping childless families" in {
+      val result = sut.gedcomChildren2Sql(Seq(family(0, Set.empty), family(1, Set(2, 3))))
+
+      def value(n: Int) = {
+        val parameter: NamedParameter = "value" -> n
+        parameter.value
+      }
+
+      val rows = result.toSeq.flatMap(_.params).map(row => (row("familles_id"), row("indi_id")))
+
+      rows must contain theSameElementsAs Seq((value(1), value(2)), (value(1), value(3)))
     }
   }
 }

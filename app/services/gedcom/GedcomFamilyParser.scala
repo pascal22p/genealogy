@@ -132,7 +132,7 @@ class GedcomFamilyParser @Inject() (
     BatchSql(sqlStatement, parameters.head, parameters.tail*)
   }
 
-  def gedcomChildren2Sql(nodes: Seq[GedcomFamilyBlock]): BatchSql = {
+  def gedcomChildren2Sql(nodes: Seq[GedcomFamilyBlock]): Option[BatchSql] = {
     val sqlStatement =
       s"""INSERT INTO `rel_familles_indi` (`familles_id`, `indi_id`, `rela_type`, `rela_stat`)
          |VALUES ({familles_id} + @startFamily, {indi_id} + @startIndi, {rela_type}, {rela_stat})""".stripMargin
@@ -148,6 +148,6 @@ class GedcomFamilyParser @Inject() (
       }
     }
 
-    BatchSql(sqlStatement, parameters.head, parameters.tail*)
+    parameters.headOption.map(head => BatchSql(sqlStatement, head, parameters.drop(1)*))
   }
 }

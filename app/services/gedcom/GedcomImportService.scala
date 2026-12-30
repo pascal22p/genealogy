@@ -68,7 +68,7 @@ class GedcomImportService @Inject() (
     }(using databaseExecutionContext)
   }
 
-  val startTransaction: Iterator[SimpleSql[Row]] = Iterator(
+  def startTransaction: Iterator[SimpleSql[Row]] = Iterator(
     SQL("SET FOREIGN_KEY_CHECKS=1").on(),
     SQL("START TRANSACTION").on(),
     SQL("select * from genea_individuals WHERE indi_id > 0 LOCK IN SHARE MODE").on(),
@@ -166,7 +166,7 @@ class GedcomImportService @Inject() (
     val familySqls =
       families.values.iterator.grouped(100).flatMap { families =>
         Iterator.single(gedcomFamilyParser.gedcomFamilyBlock2Sql(families, base)) ++
-          Iterator.single(gedcomFamilyParser.gedcomChildren2Sql(families)) ++
+          gedcomFamilyParser.gedcomChildren2Sql(families).iterator ++
           gedcomEventParser.gedcomFamilyEventBlock2Sql(families, base, jobId)
       }
     val sourRecordsSqls =

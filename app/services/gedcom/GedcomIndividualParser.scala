@@ -7,7 +7,6 @@ import anorm.NamedParameter
 import cats.data.Ior
 import cats.implicits.toTraverseOps
 import com.google.inject.Singleton
-import models.gedcom.GedComPersonalNameStructure
 import models.gedcom.GedcomEventBlock
 import models.gedcom.GedcomIndiBlock
 import models.gedcom.GedcomNode
@@ -18,7 +17,8 @@ import utils.Constants
 class GedcomIndividualParser @Inject() (
     gedcomCommonParser: GedcomCommonParser,
     gedcomHashIdTable: GedcomHashIdTable,
-    gedcomEventParser: GedcomEventParser
+    gedcomEventParser: GedcomEventParser,
+    gedcomIndividualNameParser: GedcomIndividualNameParser
 ) {
 
   def readIndiBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomIndiBlock] = {
@@ -50,11 +50,7 @@ class GedcomIndividualParser @Inject() (
 
     val xref = gedcomCommonParser.requireXref(node, "INDI")
 
-    val nameIor: Ior[Seq[String], GedComPersonalNameStructure] =
-      node.children.find(_.name == "NAME").fold(Ior.Left(Seq(s"Line ${node.lineNumber}: no NAME tag in block"))) {
-        node =>
-          readPersonalNameStructure(node)
-      }
+    val nameIor = gedcomIndividualNameParser.readNameBlock(node)
 
     val fieldsIor = gedcomCommonParser.readChildren(
       Some(node),
@@ -109,50 +105,6 @@ class GedcomIndividualParser @Inject() (
       )
     }
 
-  }
-
-  def readPersonalNameStructure(
-      node: GedcomNode
-  ): Ior[Seq[String], GedComPersonalNameStructure] = {
-    /*
-    1 NAME Firstname /Surname/ //only one supported
-    2 TYPE <NAME_TYPE> // Not supported
-    2 NPFX <NAME_PIECE_PREFIX>
-    2 GIVN <NAME_PIECE_GIVEN>
-    2 NICK <NAME_PIECE_NICKNAME>
-    2 SPFX <NAME_PIECE_SURNAME_PREFIX
-    2 NSFX <NAME_PIECE_SUFFIX>
-    2 SURN <NAME_PIECE_SURNAME>
-    2 FONE <NAME_PHONETIC_VARIATION> // Not supported
-    2 ROMN <NAME_ROMANIZED_VARIATION> // Not supported
-     */
-
-    if (node.name != "NAME") {
-      Ior.Left(List(s"Node `$node` is not a name structure"))
-    } else {
-      val nameIor: Ior[List[String], Map[String, String]] = gedcomCommonParser.readTagContent(node)
-
-      val fieldsIor = gedcomCommonParser.readChildren(
-        Some(node),
-        supported = Set("NPFX", "GIVN", "NICK", "SPFX", "NSFX", "SURN"),
-        handledElsewhere = Set("CONC", "CONT")
-      )
-
-      for {
-        name   <- nameIor
-        fields <- fieldsIor
-      } yield {
-        GedComPersonalNameStructure(
-          name.getOrElse("NAME", ""),
-          fields.getOrElse("NPFX", ""),
-          fields.getOrElse("GIVN", ""),
-          fields.getOrElse("NICK", ""),
-          fields.getOrElse("SPFX", ""),
-          fields.getOrElse("NSFX", ""),
-          fields.getOrElse("SURN", ""),
-        )
-      }
-    }
   }
 
   def gedcomIndiBlock2Sql(nodes: Seq[GedcomIndiBlock], base: Int): BatchSql = {
