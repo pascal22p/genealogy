@@ -286,4 +286,20 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
     }
   }
 
+  "readIndiBlock without a NAME" must {
+    "keep the individual with an empty name and warn" in {
+      val node = gedcomCommonParser
+        .getListNodes("""0 @I1@ INDI
+                        |1 SEX F""".stripMargin.linesIterator)
+        .toSeq
+        .head
+
+      val result = sut.readIndiBlock(node, "noNameJobId")
+
+      result.right.map(_.nameStructure) mustBe Some(GedcomPersonalNameStructure("", "", "", "", "", "", ""))
+      result.right.map(_.sex) mustBe Some("F")
+      result.left.getOrElse(Seq.empty) mustBe Seq("Line 1: no NAME tag in block")
+    }
+  }
+
 }
