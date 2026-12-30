@@ -302,4 +302,24 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
     }
   }
 
+  "readIndiBlock with NAME warnings" must {
+    "pass on warnings for repeated NAME and unsupported sub-tags" in {
+      val node = gedcomCommonParser
+        .getListNodes("""0 @I1@ INDI
+                        |1 NAME First /Name/
+                        |2 TYPE birth
+                        |1 NAME Second /Name/""".stripMargin.linesIterator)
+        .toSeq
+        .head
+
+      val result = sut.readIndiBlock(node, "nameWarningsJobId")
+
+      result.right.map(_.nameStructure.name) mustBe Some("First /Name/")
+      result.left.getOrElse(Seq.empty) must contain theSameElementsAs Seq(
+        "Line 3: `2 TYPE birth` in NAME is not supported",
+        "Line 4: `1 NAME Second /Name/` in INDI is repeated and has been ignored"
+      )
+    }
+  }
+
 }
