@@ -14,8 +14,8 @@ import utils.FileUtils
 class GedcomCommonParser @Inject() () {
   // private val lineRegexp: Regex             = "^([0-9]+)\\s+.*".r
   private val tagAndXrefRegexp: Regex       = "^\\s*[0-9]+\\s+([_A-Za-z]+)\\s*(@([^@]+)@|)\\s*(.+|)".r
-  private val level0TagAndXrefRegexp: Regex = "^\\s*0\\s+(@([^@]+)@|)\\s*([A-Za-z]+).*".r
-  private val continuableRegexp: Regex      = "^\\s*[0-9]+\\s+(CONC|CONT|AUTH|TITL|PUBL|TEXT|SOUR|NOTE).*".r
+  private val level0TagAndXrefRegexp: Regex = "^\\s*0\\s+(?:@([^@]+)@\\s*)?([_A-Za-z]+)(?:\\s(.*))?".r
+  private val continuableRegexp: Regex      = "^\\s*[0-9]+\\s+(?:@[^@]+@\\s+)?(CONC|CONT|AUTH|TITL|PUBL|TEXT|SOUR|NOTE).*".r
 
   private def cleanLine(line: String): String =
     if (continuableRegexp.matches(line)) line
@@ -103,7 +103,8 @@ class GedcomCommonParser @Inject() () {
       case (lineNumber, block) =>
         val head                     = block.head
         val (xref, tagName, content) = head match {
-          case level0TagAndXrefRegexp(_, xref, tagName)    => (Option(xref), tagName, None)
+          case level0TagAndXrefRegexp(xref, tagName, content) =>
+            (Option(xref), tagName, Option(content).filter(_.nonEmpty))
           case tagAndXrefRegexp(tagName, _, xref, content) =>
             val newOption = Option(content) match {
               case Some(s) if s.isEmpty => None
