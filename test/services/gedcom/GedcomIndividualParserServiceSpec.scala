@@ -4,10 +4,10 @@ import scala.concurrent.ExecutionContext
 import scala.concurrent.ExecutionContext.global
 
 import cats.data.Ior
-import models.gedcom.GedComPersonalNameStructure
 import models.gedcom.GedcomEventBlock
 import models.gedcom.GedcomIndiBlock
 import models.gedcom.GedcomNode
+import models.gedcom.GedcomPersonalNameStructure
 import models.gedcom.GedcomPlaceBlock
 import models.gedcom.GedcomSourCitationBlock
 import repositories.JourneyCacheRepository
@@ -20,61 +20,15 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
   val gedcomCommonParser                                 = new GedcomCommonParser
   val gedcomHashIdTable                                  = new GedcomHashIdTable
   val gedcomSourCitationParser                           = new GedcomSourCitationParser(gedcomCommonParser)
+  val gedcomIndividualNameParser                         = new GedcomIndividualNameParser(gedcomCommonParser)
   val gedcomPlaceParser: GedcomPlaceParser               = new GedcomPlaceParser(gedcomHashIdTable, mockJourneyCacheRepository)
   val gedcomEventParser                                  = new GedcomEventParser(gedcomSourCitationParser, gedcomHashIdTable, gedcomPlaceParser)
   val sut                                                = new GedcomIndividualParser(
     gedcomCommonParser,
     gedcomHashIdTable,
-    gedcomEventParser
+    gedcomEventParser,
+    gedcomIndividualNameParser
   )
-
-  "readPersonalNameStructure" must {
-    "parse a name structure with no warning" in {
-      val input = GedcomNode(
-        "NAME",
-        "1 NAME Firstname /Surname/",
-        0,
-        1,
-        None,
-        Some("Firstname /Surname/"),
-        List(
-          GedcomNode("NPFX", "2 NPFX prefix", 1, 2, None, Some("prefix"), List()),
-          GedcomNode("GIVN", "2 GIVN given", 2, 2, None, Some("given"), List()),
-          GedcomNode("NICK", "2 NICK nickname", 3, 2, None, Some("nickname"), List()),
-          GedcomNode("SPFX", "2 SPFX suffix", 4, 2, None, Some("suffix"), List()),
-          GedcomNode("SURN", "2 SURN Surname", 5, 2, None, Some("Surname"), List()),
-          GedcomNode("NSFX", "2 NSFX surname prefix", 6, 2, None, Some("surname prefix"), List()),
-          GedcomNode(
-            "FON",
-            "2 FON not supported",
-            7,
-            2,
-            None,
-            Some("Surname"),
-            List(
-              GedcomNode("TYPE", "3 SURN Surname", 8, 3, None, Some("Surname"), List())
-            )
-          )
-        )
-      )
-
-      val expected = Ior.Both(
-        List("Line 7: `2 FON not supported` in NAME is not supported"),
-        GedComPersonalNameStructure(
-          "Firstname /Surname/",
-          "prefix",
-          "given",
-          "nickname",
-          "suffix",
-          "surname prefix",
-          "Surname"
-        )
-      )
-
-      val result: Ior[Seq[String], GedComPersonalNameStructure] = sut.readPersonalNameStructure(input)
-      result mustBe expected
-    }
-  }
 
   "readIndiBlock" must {
     def read(gedcom: String) =
@@ -272,7 +226,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
       val expected = Ior.Both(
         List(),
         GedcomIndiBlock(
-          GedComPersonalNameStructure("Caroline of_Baden //", "", "given", "nickname", "", "", ""),
+          GedcomPersonalNameStructure("Caroline of_Baden //", "", "given", "nickname", "", "", ""),
           None,
           "F",
           0,

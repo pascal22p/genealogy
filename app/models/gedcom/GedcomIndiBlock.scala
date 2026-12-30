@@ -3,7 +3,7 @@ package models.gedcom
 import models.ResnType.ResnType
 
 final case class GedcomIndiBlock(
-    nameStructure: GedComPersonalNameStructure,
+    nameStructure: GedcomPersonalNameStructure,
     resn: Option[ResnType],
     sex: String,
     id: Int,

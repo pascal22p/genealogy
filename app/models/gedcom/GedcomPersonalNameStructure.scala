@@ -1,6 +1,6 @@
 package models.gedcom
 
-final case class GedComPersonalNameStructure(
+final case class GedcomPersonalNameStructure(
     name: String,
     npfx: String,
     givn: String,
