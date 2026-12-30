@@ -28,6 +28,7 @@ class GedcomImportService @Inject() (
     gedcomIndividualParser: GedcomIndividualParser,
     gedcomFamilyParser: GedcomFamilyParser,
     gedcomSourRecordParser: GedcomSourRecordParser,
+    gedcomNoteRecordParser: GedcomNoteRecordParser,
     gedcomEventParser: GedcomEventParser,
     gedcomPlaceParser: GedcomPlaceParser,
     gedcomHashIdTable: GedcomHashIdTable,
@@ -89,6 +90,9 @@ class GedcomImportService @Inject() (
     ).on(),
     SQL(
       s"SELECT `AUTO_INCREMENT` INTO @startSourCitation FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_sour_citations'"
+    ).on(),
+    SQL(
+      s"SELECT `AUTO_INCREMENT` INTO @startNote FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_notes'"
     ).on()
   )
 
@@ -112,6 +116,12 @@ class GedcomImportService @Inject() (
         .filter(_.name == "SOUR")
         .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).right.map(sour => sour.id -> sour))
     )
+
+    val noteRecordsSqls = nodes.iterator
+      .filter(_.name == "NOTE")
+      .flatMap(node => gedcomNoteRecordParser.readNoteRecordBlock(node, jobId).right)
+      .grouped(100)
+      .map(notes => gedcomNoteRecordParser.gedcomNoteRecordBlock2Sql(notes, base))
 
     Await.result(
       Future.traverse(indis) { indi =>
@@ -179,7 +189,7 @@ class GedcomImportService @Inject() (
     val placesWithDivisions = gedcomPlaceParser.readPlaceLineName(placesBlocks)
     val placesSqls          = gedcomPlaceParser.placeBlocks2Sql(placesWithDivisions, base)
 
-    placesSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
+    placesSqls ++ noteRecordsSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
   }
 
   def convertTree2SQLWarnings(nodes: Seq[GedcomNode], jobId: String): Iterator[String] = {
@@ -195,13 +205,17 @@ class GedcomImportService @Inject() (
       .filter(_.name == "SOUR")
       .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).left.getOrElse(List.empty))
 
+    val noteRecordsWarnings: Iterator[String] = nodes.iterator
+      .filter(_.name == "NOTE")
+      .flatMap(node => gedcomNoteRecordParser.readNoteRecordBlock(node, jobId).left.getOrElse(List.empty))
+
     val ignoredContent: Iterator[String] = nodes.iterator
-      .filterNot(node => List("INDI", "FAM", "SOUR").contains(node.name))
+      .filterNot(node => List("INDI", "FAM", "SOUR", "NOTE").contains(node.name))
       .map { node =>
         s"Line ${node.lineNumber}: `${node.line}` in root is not supported"
       }
 
-    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ ignoredContent
+    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ noteRecordsWarnings ++ ignoredContent
   }
 
 }

@@ -14,6 +14,7 @@ class GedcomHashIdTable @Inject() () {
   private val familyHashMap: TrieMap[String, TrieMap[String, Int]]     = TrieMap[String, TrieMap[String, Int]]()
   private val placeHashMap: TrieMap[String, TrieMap[String, Int]]      = TrieMap[String, TrieMap[String, Int]]()
   private val sourRecordHashMap: TrieMap[String, TrieMap[String, Int]] = TrieMap[String, TrieMap[String, Int]]()
+  private val noteHashMap: TrieMap[String, TrieMap[String, Int]]       = TrieMap[String, TrieMap[String, Int]]()
   private val jobInProgress: TrieMap[String, Seq[(Instant, String)]]   = TrieMap[String, Seq[(Instant, String)]]()
 
   private val individualCounter: TrieMap[String, AtomicInteger]   = TrieMap[String, AtomicInteger]()
@@ -21,6 +22,7 @@ class GedcomHashIdTable @Inject() () {
   private val placeCounter: TrieMap[String, AtomicInteger]        = TrieMap[String, AtomicInteger]()
   private val sourRecordCounter: TrieMap[String, AtomicInteger]   = TrieMap[String, AtomicInteger]()
   private val sourCitationCounter: TrieMap[String, AtomicInteger] = TrieMap[String, AtomicInteger]()
+  private val noteCounter: TrieMap[String, AtomicInteger]         = TrieMap[String, AtomicInteger]()
   private val eventCounter: TrieMap[String, AtomicInteger]        = TrieMap[String, AtomicInteger]()
 
   def clearAllData(jobId: String): Unit = {
@@ -28,6 +30,7 @@ class GedcomHashIdTable @Inject() () {
     familyHashMap.get(jobId).foreach(_.clear())
     placeHashMap.get(jobId).foreach(_.clear())
     sourRecordHashMap.get(jobId).foreach(_.clear())
+    noteHashMap.get(jobId).foreach(_.clear())
     jobInProgress.remove(jobId)
 
     individualCounter.remove(jobId)
@@ -35,6 +38,7 @@ class GedcomHashIdTable @Inject() () {
     placeCounter.remove(jobId)
     sourRecordCounter.remove(jobId)
     sourCitationCounter.remove(jobId)
+    noteCounter.remove(jobId)
     ()
   }
 
@@ -106,6 +110,22 @@ class GedcomHashIdTable @Inject() () {
         case None           =>
           val id =
             sourRecordCounter
+              .getOrElseUpdate(jobId, AtomicInteger(-1))
+              .incrementAndGet()
+          Some(id)
+      }
+      .get
+  }
+
+  @SuppressWarnings(Array("org.wartremover.warts.OptionPartial"))
+  def getNoteIdFromString(jobId: String, stringId: String): Int = {
+    val map = noteHashMap.getOrElseUpdate(jobId, TrieMap.empty)
+    map
+      .updateWith(stringId) {
+        case Some(existing) => Some(existing)
+        case None           =>
+          val id =
+            noteCounter
               .getOrElseUpdate(jobId, AtomicInteger(-1))
               .incrementAndGet()
           Some(id)
