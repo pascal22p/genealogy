@@ -39,6 +39,18 @@ class GedcomRepoRecordParserSpec extends BaseSpec {
       ).right.flatMap(_.address) mustBe None
     }
 
+    "create an address when there are contacts but no ADDR" in {
+      val address = read(
+        """0 @R1@ REPO
+          |1 NAME Library
+          |1 PHON 1
+          |1 PHON 2"""
+      ).right.flatMap(_.address)
+
+      address.map(a => (a.address, a.city, a.state, a.postcode, a.country)) mustBe Some(("", "", "", "", ""))
+      address.map(_.phones) mustBe Some(Seq("1", "2"))
+    }
+
     "warn about unsupported tags" in {
       val result = read(
         """0 @R1@ REPO

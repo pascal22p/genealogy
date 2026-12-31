@@ -13,9 +13,9 @@ import models.gedcom.GedcomRepoRecordBlock
 
 @Singleton
 class GedcomRepoRecordParser @Inject() (
-                                         gedcomCommonParser: GedcomCommonParser,
-                                         gedcomHashIdTable: GedcomHashIdTable
-                                       ) {
+    gedcomCommonParser: GedcomCommonParser,
+    gedcomHashIdTable: GedcomHashIdTable
+) {
 
   // Tags which can be repeated up to 3 times
   private val contactTags: Set[String] = Set("PHON", "EMAIL", "FAX", "WWW")
@@ -24,7 +24,8 @@ class GedcomRepoRecordParser @Inject() (
     val (kept, ignored) = node.children.toList.filter(_.name == tag).splitAt(3)
     val warnings        =
       ignored.map(child => s"Line ${child.lineNumber}: `${child.line}` only 3 $tag are supported")
-    val values: Ior[List[String], List[String]] = kept.traverse(child => gedcomCommonParser.readTagContent(child).map(_.getOrElse(child.name, "")))
+    val values: Ior[List[String], List[String]] =
+      kept.traverse(child => gedcomCommonParser.readTagContent(child).map(_.getOrElse(child.name, "")))
     if (warnings.isEmpty) values else values.addLeft(warnings)
   }
 
