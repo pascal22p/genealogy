@@ -30,6 +30,7 @@ class GedcomImportService @Inject() (
     gedcomSourRecordParser: GedcomSourRecordParser,
     gedcomNoteRecordParser: GedcomNoteRecordParser,
     gedcomNoteLinkParser: GedcomNoteLinkParser,
+    gedcomRepoRecordParser: GedcomRepoRecordParser,
     gedcomEventParser: GedcomEventParser,
     gedcomPlaceParser: GedcomPlaceParser,
     gedcomHashIdTable: GedcomHashIdTable,
@@ -94,6 +95,12 @@ class GedcomImportService @Inject() (
     ).on(),
     SQL(
       s"SELECT `AUTO_INCREMENT` INTO @startNote FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_notes'"
+    ).on(),
+    SQL(
+      s"SELECT `AUTO_INCREMENT` INTO @startRepo FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_repository'"
+    ).on(),
+    SQL(
+      s"SELECT `AUTO_INCREMENT` INTO @startAddress FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_address'"
     ).on()
   )
 
@@ -130,6 +137,12 @@ class GedcomImportService @Inject() (
       .flatMap(node => gedcomNoteRecordParser.readNoteRecordBlock(node, jobId).right)
       .grouped(100)
       .map(notes => gedcomNoteRecordParser.gedcomNoteRecordBlock2Sql(notes, base))
+
+    val repoRecordsSqls = nodes.iterator
+      .filter(_.name == "REPO")
+      .flatMap(node => gedcomRepoRecordParser.readRepoRecordBlock(node, jobId).right)
+      .grouped(100)
+      .flatMap(repos => gedcomRepoRecordParser.gedcomRepoRecordBlock2Sql(repos, base))
 
     Await.result(
       Future.traverse(indis) { indi =>
@@ -228,7 +241,7 @@ class GedcomImportService @Inject() (
     )
 
     // Order matters: notes and owners must be inserted before the links
-    placesSqls ++ noteRecordsSqls ++ placeNoteSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
+    placesSqls ++ noteRecordsSqls ++ placeNoteSqls ++ repoRecordsSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
   }
 
   def convertTree2SQLWarnings(nodes: Seq[GedcomNode], jobId: String): Iterator[String] = {
@@ -248,13 +261,17 @@ class GedcomImportService @Inject() (
       .filter(_.name == "NOTE")
       .flatMap(node => gedcomNoteRecordParser.readNoteRecordBlock(node, jobId).left.getOrElse(List.empty))
 
+    val repoRecordsWarnings: Iterator[String] = nodes.iterator
+      .filter(_.name == "REPO")
+      .flatMap(node => gedcomRepoRecordParser.readRepoRecordBlock(node, jobId).left.getOrElse(List.empty))
+
     val ignoredContent: Iterator[String] = nodes.iterator
-      .filterNot(node => List("INDI", "FAM", "SOUR", "NOTE").contains(node.name))
+      .filterNot(node => List("INDI", "FAM", "SOUR", "NOTE", "REPO").contains(node.name))
       .map { node =>
         s"Line ${node.lineNumber}: `${node.line}` in root is not supported"
       }
 
-    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ noteRecordsWarnings ++
+    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ noteRecordsWarnings ++ repoRecordsWarnings ++
       gedcomNoteLinkParser.readWarnings(nodes) ++ ignoredContent
   }
 

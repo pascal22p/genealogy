@@ -313,7 +313,11 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
                               |(notes_id = 32, familles_id = 1)
                               |(notes_id = 33, familles_id = 2)""".stripMargin,
     "rel_events_notes" -> """(events_details_id = 19, notes_id = 6)""",
-    "genea_infos"      -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
+    "genea_repository" -> """(repo_name = Family History Library, addr_id = Some(1), repo_rin = 1, repo_timestamp = xxxx-xx-xx xx:xx:xx, repo_id = 1, base = 1)""",
+    "genea_address"    -> """(addr_post = 84111, addr_email2 = , addr_fax3 = , addr_phon2 = +1-801-240-1278 (gifts & donations), addr_www1 = , addr_phon3 = +1-801-240-2584 (support), addr_www2 = , addr_www3 = , addr_email1 = , addr_fax1 = , addr_fax2 = , addr_phon1 = +1-801-240-2331 (information), addr_stae = Utah, addr_ctry = USA, addr_email3 = , base = 1, addr_id = 1, addr_city = Salt Lake City, addr_addr = 35 North West Temple
+                            |Salt Lake City, UT 84111
+                            |USA)""".stripMargin,
+    "genea_infos" -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
   )
 
   "gedcom2sql" must {
@@ -389,10 +393,6 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
       result.foreach { (key, value) =>
         val expected = expectedOutput.getOrElse(key, "").split("\n")
         val actual   = value.split("\n")
-
-        if (key == "rel_events_notes") {
-          println(value)
-        }
 
         withClue(s" in table $key") {
           actual.zipAll(expected, "<missing row>", "<no row expected>").zipWithIndex.foreach {
