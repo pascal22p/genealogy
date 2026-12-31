@@ -47,14 +47,26 @@ class GedcomSourRecordParser @Inject() (
     val fieldsIor = gedcomCommonParser.readChildren(
       Some(gedcomCommonParser.withoutNoteLinks(node)),
       supported = Set("TITL", "ABBR", "RIN", "REFN", "AUTH", "PUBL", "TEXT"),
-      handledElsewhere = Set("DATA")
+      handledElsewhere = Set("DATA", "REPO")
     )
+
+    // Only one repository can be stored per source record
+    val repoNodes    = node.children.filter(_.name == "REPO")
+    val repoNode     = repoNodes.headOption
+    val ignoredRepos = repoNodes.toList
+      .drop(1)
+      .map(child => s"Line ${child.lineNumber}: `${child.line}` only one REPO is supported")
+    val repoChildrenIor = gedcomCommonParser.readChildren(repoNode, Set("CALN"))
+    val calnIor         =
+      gedcomCommonParser.readChildren(repoNode.flatMap(_.children.find(_.name == "CALN")), Set("MEDI"))
     val dataNode = node.children.find(_.name == "DATA")
     val dataIor  = gedcomCommonParser.readChildren(dataNode.map(gedcomCommonParser.withoutNoteLinks), Set("AGNC"))
 
-    for {
+    val result = for {
       fields <- fieldsIor
       data   <- dataIor
+      repo   <- repoChildrenIor
+      caln   <- calnIor
     } yield {
       GedcomSourRecordBlock(
         gedcomHashIdTable.getSourRecordIdFromString(jobId, xref),
@@ -70,15 +82,30 @@ class GedcomSourRecordParser @Inject() (
         None,
         fields.getOrElse("REFN", ""),
         fields.getOrElse("RIN", ""),
-        (gedcomCommonParser.readNoteLinks(node) ++ dataNode.toList.flatMap(gedcomCommonParser.readNoteLinks)).distinct
+        (gedcomCommonParser.readNoteLinks(node) ++ dataNode.toList.flatMap(gedcomCommonParser.readNoteLinks)).distinct,
+        repoNode.flatMap(_.xref),
+        repo.getOrElse("CALN", ""),
+        caln.getOrElse("MEDI", "")
       )
     }
+
+    if (ignoredRepos.isEmpty) result else result.addLeft(ignoredRepos)
+  }
+
+  def readMissingRepoWarnings(nodes: Seq[GedcomNode]): Iterator[String] = {
+    val repoRecords: Set[String] = nodes.filter(_.name == "REPO").flatMap(_.xref.toList).toSet
+
+    nodes.iterator
+      .filter(_.name == "SOUR")
+      .flatMap(_.children.filter(_.name == "REPO"))
+      .filter(_.xref.exists(xref => !repoRecords.contains(xref)))
+      .map(child => s"Line ${child.lineNumber}: `${child.line}` points to a missing repository")
   }
 
   def gedcomSourRecordBlock2Sql(nodes: Seq[GedcomSourRecordBlock], base: Int): BatchSql = {
     val sqlStatement =
-      """INSERT INTO `genea_sour_records` (`sour_records_id`, `sour_records_auth`, `sour_records_title`, `sour_records_abbr`, `sour_records_publ`, `sour_records_agnc`, `sour_records_rin`, `repo_id`, `base`)
-        |VALUES ({sour_records_id} + @startSourRecord, {sour_records_auth}, {sour_records_title}, {sour_records_abbr}, {sour_records_publ}, {sour_records_agnc}, {sour_records_rin}, {repo_id}, {base})""".stripMargin
+      """INSERT INTO `genea_sour_records` (`sour_records_id`, `sour_records_auth`, `sour_records_title`, `sour_records_abbr`, `sour_records_publ`, `sour_records_agnc`, `sour_records_rin`, `repo_id`, `repo_caln`, `repo_medi`, `base`)
+        |VALUES ({sour_records_id} + @startSourRecord, {sour_records_auth}, {sour_records_title}, {sour_records_abbr}, {sour_records_publ}, {sour_records_agnc}, {sour_records_rin}, {repo_id} + @startRepo, {repo_caln}, {repo_medi}, {base})""".stripMargin
 
     val parameters = nodes.map { node =>
       Seq[NamedParameter](
@@ -90,6 +117,8 @@ class GedcomSourRecordParser @Inject() (
         "sour_records_agnc"  -> node.dataAgnc,
         "sour_records_rin"   -> node.rin,
         "repo_id"            -> node.repo,
+        "repo_caln"          -> node.repoCaln,
+        "repo_medi"          -> node.repoMedi,
         "base"               -> base
       )
     }

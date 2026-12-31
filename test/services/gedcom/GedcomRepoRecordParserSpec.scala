@@ -51,6 +51,14 @@ class GedcomRepoRecordParserSpec extends BaseSpec {
       address.map(_.phones) mustBe Some(Seq("1", "2"))
     }
 
+    "read the pointers to note records" in {
+      read(
+        """0 @R1@ REPO
+          |1 NAME Library
+          |1 NOTE @N1@"""
+      ).right.map(_.noteXrefs) mustBe Some(Seq("N1"))
+    }
+
     "warn about unsupported tags" in {
       val result = read(
         """0 @R1@ REPO

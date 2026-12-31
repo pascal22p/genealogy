@@ -35,7 +35,7 @@ class GedcomSourRecordParserSpec extends BaseSpec {
       val gedcom =
         """0 @S1@ SOUR
           |1 TITL A title
-          |1 REPO @R1@
+          |1 _UNKNOWN x
           |1 NOTE a note"""
 
       read(gedcom).right.map(_.title) mustBe Some("A title")
@@ -43,7 +43,7 @@ class GedcomSourRecordParserSpec extends BaseSpec {
       val result = warnings(gedcom)
       result must have size 2
       warnings(gedcom) mustBe Seq(
-        "Line 3: `1 REPO @R1@` in SOUR is not supported",
+        "Line 3: `1 _UNKNOWN x` in SOUR is not supported",
         "Line 4: `1 NOTE a note` in SOUR is not supported"
       )
     }
