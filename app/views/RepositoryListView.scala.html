@@ -18,7 +18,13 @@
     <li>@{address.city} @{address.postcode}</li>
     <li>@{address.country}</li>
     <li>@{address.phone1}</li>
-    <li><a href="@{address.website1}" class="govuk-link">@{address.website1}</a></li>
+    <li>
+      @if(utils.IsWebUrl(address.website1)) {
+        <a href="@{address.website1}" class="govuk-link">@{address.website1}</a>
+      } else {
+        @{address.website1}
+      }
+    </li>
   </ul>
 }
 
