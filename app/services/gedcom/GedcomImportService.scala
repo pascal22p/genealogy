@@ -119,10 +119,18 @@ class GedcomImportService @Inject() (
         .flatMap(node => gedcomFamilyParser.readFamilyBlock(node, jobId).right.map(fam => fam.id -> fam))
     )
 
+    // Only repositories having a record can be linked, a dangling pointer would break the foreign key
+    val repoIds: Map[String, Int] = nodes
+      .filter(_.name == "REPO")
+      .flatMap(_.xref.toList)
+      .map(xref => xref -> gedcomHashIdTable.getRepoIdFromString(jobId, xref))
+      .toMap
+
     val sourRecords: TrieMap[Int, GedcomSourRecordBlock] = TrieMap.from(
       nodes
         .filter(_.name == "SOUR")
-        .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).right.map(sour => sour.id -> sour))
+        .flatMap(node => gedcomSourRecordParser.readSourRecordBlock(node, jobId).right)
+        .map(sour => sour.id -> sour.copy(repo = sour.repoXref.flatMap(repoIds.get)))
     )
 
     // Only notes having a record can be linked, a dangling pointer would break the foreign key
@@ -142,7 +150,16 @@ class GedcomImportService @Inject() (
       .filter(_.name == "REPO")
       .flatMap(node => gedcomRepoRecordParser.readRepoRecordBlock(node, jobId).right)
       .grouped(100)
-      .flatMap(repos => gedcomRepoRecordParser.gedcomRepoRecordBlock2Sql(repos, base))
+      .flatMap { repos =>
+        gedcomRepoRecordParser.gedcomRepoRecordBlock2Sql(repos, base) ++
+          gedcomNoteLinkParser.noteLinks2Sql(
+            "rel_repo_notes",
+            "repo_id",
+            "@startRepo",
+            repos.flatMap(repo => repo.noteXrefs.map(repo.id -> _)),
+            noteIds
+          )
+      }
 
     Await.result(
       Future.traverse(indis) { indi =>
@@ -272,7 +289,9 @@ class GedcomImportService @Inject() (
       }
 
     indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ noteRecordsWarnings ++ repoRecordsWarnings ++
-      gedcomNoteLinkParser.readWarnings(nodes) ++ ignoredContent
+      gedcomNoteLinkParser.readWarnings(nodes) ++ gedcomSourRecordParser.readMissingRepoWarnings(
+        nodes
+      ) ++ ignoredContent
   }
 
 }

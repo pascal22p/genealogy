@@ -36,6 +36,11 @@ class GedcomImportServiceWarningsSpec extends BaseSpec {
           |1 _SOUR x
           |1 DATA
           |2 _SOURDATA x
+          |1 REPO @R1@
+          |2 _SOURREPO x
+          |2 CALN 1
+          |3 _CALN x
+          |1 REPO @R9@
           |0 @N1@ NOTE text
           |1 _NOTE x
           |0 @R1@ REPO
@@ -66,6 +71,10 @@ class GedcomImportServiceWarningsSpec extends BaseSpec {
         "`2 _MARR x` in event is not supported",
         "`1 _SOUR x` in SOUR is not supported",
         "`2 _SOURDATA x` in DATA is not supported",
+        "`2 _SOURREPO x` in REPO is not supported",
+        "`3 _CALN x` in CALN is not supported",
+        "`1 REPO @R9@` only one REPO is supported",
+        "`1 REPO @R9@` points to a missing repository",
         "`1 _NOTE x` in NOTE is not supported",
         "`1 _REPO x` in REPO is not supported",
         "`2 _ADDR x` in ADDR is not supported",

@@ -39,7 +39,7 @@ class GedcomRepoRecordParser @Inject() (
           +1 [ADR1|ADR2|ADR3] {0:1} // Not supported
           +1 [CITY|STAE|POST|CTRY] {0:1}
         n [PHON|EMAIL|FAX|WWW] {0:3}
-      +1 <<NOTE_STRUCTURE>> {0:M} // Not supported
+      +1 <<NOTE_STRUCTURE>> {0:M} // Only pointers to note records
       +1 REFN <USER_REFERENCE_NUMBER> {0:M} // Not supported
       +1 RIN <AUTOMATED_RECORD_ID> {0:1}
       +1 <<CHANGE_DATE>> {0:1} // Not supported
@@ -50,7 +50,11 @@ class GedcomRepoRecordParser @Inject() (
 
     // Contact tags can be repeated, they are read separately
     val fieldsIor = gedcomCommonParser.readChildren(
-      Some(node.copy(children = node.children.filterNot(child => contactTags.contains(child.name)))),
+      Some(
+        node.copy(children =
+          node.children.filterNot(child => contactTags.contains(child.name) || gedcomCommonParser.isNoteLink(child))
+        )
+      ),
       supported = Set("NAME", "ADDR", "RIN")
     )
     val addressIor = gedcomCommonParser.readChildren(
@@ -85,7 +89,8 @@ class GedcomRepoRecordParser @Inject() (
             faxes,
             websites
           )
-        )
+        ),
+        gedcomCommonParser.readNoteLinks(node)
       )
     }
   }

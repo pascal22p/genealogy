@@ -307,7 +307,7 @@ CREATE TABLE `genea_sour_records` (
                                       `sour_records_rin` varchar(255) NOT NULL DEFAULT '',
                                       `repo_id` mediumint(8) unsigned DEFAULT NULL,
                                       `repo_caln` varchar(120) NOT NULL DEFAULT '',
-                                      `repo_medi` varchar(15) NOT NULL DEFAULT '',
+                                      `repo_medi` varchar(255) NOT NULL DEFAULT '',
                                       `sour_records_timestamp` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
                                       `base` mediumint(8) NOT NULL,
                                       PRIMARY KEY (`sour_records_id`),
