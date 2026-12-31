@@ -28,7 +28,7 @@ trait MariadbHelper extends BaseSpec with BeforeAndAfterEach with LoggingWithReq
     .configure(
       "database.name"  -> testDataBase,
       "db.default.url" ->
-        "jdbc:mariadb://localhost:3306?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true",
+        "jdbc:mariadb://localhost:3306?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true&sessionVariables=sql_mode='STRICT_ALL_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'", // trufflehog:ignore
       "upload-path" -> "test/resources/gedcom/"
     )
     .overrides(
