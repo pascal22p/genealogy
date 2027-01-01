@@ -1,4 +1,4 @@
-name: Scala AI Code Review
+name: Scala AI Code Review using DeepSeek
 
 on:
   workflow_dispatch:
