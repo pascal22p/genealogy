@@ -1,0 +1,27 @@
+name: Scala AI Code Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Successful Scala CI workflow run ID"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  pull-requests: write
+  actions: read
+  statuses: write
+
+jobs:
+  review:
+    uses: pascal22p/shared-workflows/.github/workflows/AIreview.yml@main
+    with:
+      run_id: ${{ inputs.run_id }}
+      model: "DeepSeek-V4.1-Flash-1017"
+      reasoning_effort: "medium"
+      temperature: "0.0"
+      max_tokens: "300000"
+    secrets:
+      OVH_AI_ENDPOINTS_API_KEY: ${{ secrets.OVH_AI_ENDPOINTS_API_KEY }}
