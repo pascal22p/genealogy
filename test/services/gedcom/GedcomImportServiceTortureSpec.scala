@@ -318,8 +318,9 @@ class GedcomImportServiceTortureSpec extends MariadbHelper {
     "genea_address"    -> """(addr_post = 84111, addr_email2 = , addr_fax3 = , addr_phon2 = +1-801-240-1278 (gifts & donations), addr_www1 = , addr_phon3 = +1-801-240-2584 (support), addr_www2 = , addr_www3 = , addr_email1 = , addr_fax1 = , addr_fax2 = , addr_phon1 = +1-801-240-2331 (information), addr_stae = Utah, addr_ctry = USA, addr_email3 = , base = 1, addr_id = 1, addr_city = Salt Lake City, addr_addr = 35 North West Temple
                             |Salt Lake City, UT 84111
                             |USA)""".stripMargin,
-    "rel_repo_notes" -> """(notes_id = 2, repo_id = 1)""",
-    "genea_infos"    -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
+    "rel_repo_notes"   -> """(notes_id = 2, repo_id = 1)""",
+    "genea_multimedia" -> """(media_timestamp = None, media_format = jpg, media_id = 2, media_file = ImgFile.JPG, media_title = External multimedia file, base = 1)""",
+    "genea_infos"      -> """(ged_corp = , nom = test, descriptif = , subm = None, entetes = , medias = None, id = 1)"""
   )
 
   "gedcom2sql" must {

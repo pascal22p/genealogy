@@ -2161,4 +2161,9 @@
 1 CHAN
 2 DATE 14 Jan 2001
 3 TIME 14:10:31
+0 @M2@ OBJE
+1 FILE ImgFile.JPG
+2 FORM jpg
+3 TYPE photo
+2 TITL External multimedia file
 0 TRLR

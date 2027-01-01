@@ -52,6 +52,12 @@ class GedcomImportServiceWarningsSpec extends BaseSpec {
           |1 PHON 2
           |1 PHON 3
           |1 PHON 4
+          |0 @M1@ OBJE
+          |1 _OBJE x
+          |1 FILE a.jpg
+          |2 _FILE x
+          |2 FORM jpg
+          |3 _FORM x
           |0 _ROOT"""
 
       val nodes    = parser.getListNodes(gedcom.stripMargin.linesIterator).toSeq
@@ -79,6 +85,9 @@ class GedcomImportServiceWarningsSpec extends BaseSpec {
         "`1 _REPO x` in REPO is not supported",
         "`2 _ADDR x` in ADDR is not supported",
         "`1 PHON 4` only 3 PHON are supported",
+        "`1 _OBJE x` in OBJE is not supported",
+        "`2 _FILE x` in FILE is not supported",
+        "`3 _FORM x` in FORM is not supported",
         "`0 _ROOT` in root is not supported"
       )
     }

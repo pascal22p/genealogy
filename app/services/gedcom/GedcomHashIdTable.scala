@@ -16,6 +16,7 @@ class GedcomHashIdTable @Inject() () {
   private val sourRecordHashMap: TrieMap[String, TrieMap[String, Int]] = TrieMap[String, TrieMap[String, Int]]()
   private val noteHashMap: TrieMap[String, TrieMap[String, Int]]       = TrieMap[String, TrieMap[String, Int]]()
   private val repoHashMap: TrieMap[String, TrieMap[String, Int]]       = TrieMap[String, TrieMap[String, Int]]()
+  private val mediaHashMap: TrieMap[String, TrieMap[String, Int]]      = TrieMap[String, TrieMap[String, Int]]()
   private val jobInProgress: TrieMap[String, Seq[(Instant, String)]]   = TrieMap[String, Seq[(Instant, String)]]()
 
   private val individualCounter: TrieMap[String, AtomicInteger]   = TrieMap[String, AtomicInteger]()
@@ -26,6 +27,7 @@ class GedcomHashIdTable @Inject() () {
   private val noteCounter: TrieMap[String, AtomicInteger]         = TrieMap[String, AtomicInteger]()
   private val repoCounter: TrieMap[String, AtomicInteger]         = TrieMap[String, AtomicInteger]()
   private val addressCounter: TrieMap[String, AtomicInteger]      = TrieMap[String, AtomicInteger]()
+  private val mediaCounter: TrieMap[String, AtomicInteger]        = TrieMap[String, AtomicInteger]()
   private val eventCounter: TrieMap[String, AtomicInteger]        = TrieMap[String, AtomicInteger]()
 
   def clearAllData(jobId: String): Unit = {
@@ -35,6 +37,7 @@ class GedcomHashIdTable @Inject() () {
     sourRecordHashMap.get(jobId).foreach(_.clear())
     noteHashMap.get(jobId).foreach(_.clear())
     repoHashMap.get(jobId).foreach(_.clear())
+    mediaHashMap.get(jobId).foreach(_.clear())
     jobInProgress.remove(jobId)
 
     individualCounter.remove(jobId)
@@ -45,6 +48,7 @@ class GedcomHashIdTable @Inject() () {
     noteCounter.remove(jobId)
     repoCounter.remove(jobId)
     addressCounter.remove(jobId)
+    mediaCounter.remove(jobId)
     ()
   }
 
@@ -148,6 +152,22 @@ class GedcomHashIdTable @Inject() () {
         case None           =>
           val id =
             repoCounter
+              .getOrElseUpdate(jobId, AtomicInteger(-1))
+              .incrementAndGet()
+          Some(id)
+      }
+      .get
+  }
+
+  @SuppressWarnings(Array("org.wartremover.warts.OptionPartial"))
+  def getMediaIdFromString(jobId: String, stringId: String): Int = {
+    val map = mediaHashMap.getOrElseUpdate(jobId, TrieMap.empty)
+    map
+      .updateWith(stringId) {
+        case Some(existing) => Some(existing)
+        case None           =>
+          val id =
+            mediaCounter
               .getOrElseUpdate(jobId, AtomicInteger(-1))
               .incrementAndGet()
           Some(id)
