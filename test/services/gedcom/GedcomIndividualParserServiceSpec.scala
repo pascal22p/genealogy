@@ -1,5 +1,7 @@
 package services.gedcom
 
+import java.time.Instant
+
 import scala.concurrent.ExecutionContext
 import scala.concurrent.ExecutionContext.global
 
@@ -21,6 +23,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
   val gedcomHashIdTable                                  = new GedcomHashIdTable
   val gedcomSourCitationParser                           = new GedcomSourCitationParser(gedcomCommonParser)
   val gedcomIndividualNameParser                         = new GedcomIndividualNameParser(gedcomCommonParser)
+  val gedcomChanParser                                   = new GedcomChanParser(gedcomCommonParser)
   val gedcomPlaceParser: GedcomPlaceParser               =
     new GedcomPlaceParser(gedcomCommonParser, gedcomHashIdTable, mockJourneyCacheRepository)
   val gedcomEventParser = new GedcomEventParser(
@@ -28,12 +31,14 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
     gedcomHashIdTable,
     gedcomPlaceParser,
     gedcomCommonParser,
+    gedcomChanParser,
     new GedcomNoteLinkParser(gedcomCommonParser)
   )
   val sut = new GedcomIndividualParser(
     gedcomCommonParser,
     gedcomHashIdTable,
     gedcomEventParser,
+    gedcomChanParser,
     gedcomIndividualNameParser
   )
 
@@ -120,6 +125,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
         Some("I626"),
         None,
         List(
+          fakeChanNode(),
           GedcomNode(
             "NAME",
             "1 NAME Caroline of_Baden //",
@@ -237,6 +243,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
           None,
           "F",
           0,
+          Some(Instant.parse("2026-03-12T12:13:14Z")),
           List(
             GedcomEventBlock(
               "BIRT",
@@ -253,19 +260,25 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
                   Some(3),
                   ""
                 )
-              )
+              ),
+              Seq.empty,
+              None
             ),
             GedcomEventBlock(
               "DEAT",
               "13 NOV 1841",
               Some(GedcomPlaceBlock(id = 1, placeLine = "Munich,Germany", Map.empty, None, None, None)),
-              Seq.empty
+              Seq.empty,
+              Seq.empty,
+              None
             ),
             GedcomEventBlock(
               "BURI",
               "",
               None,
-              Seq.empty
+              Seq.empty,
+              Seq.empty,
+              None
             )
           ),
           Set(1),

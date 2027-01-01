@@ -18,6 +18,7 @@ class GedcomIndividualParser @Inject() (
     gedcomCommonParser: GedcomCommonParser,
     gedcomHashIdTable: GedcomHashIdTable,
     gedcomEventParser: GedcomEventParser,
+    gedcomChanParser: GedcomChanParser,
     gedcomIndividualNameParser: GedcomIndividualNameParser
 ) {
 
@@ -55,8 +56,10 @@ class GedcomIndividualParser @Inject() (
     val fieldsIor = gedcomCommonParser.readChildren(
       Some(gedcomCommonParser.withoutNoteLinks(node)),
       supported = Set("RESN", "SEX"),
-      handledElsewhere = Set("FAMS", "FAMC", "NAME") ++ Constants.individualsEvents.toSet
+      handledElsewhere = Set("FAMS", "FAMC", "NAME", "CHAN") ++ Constants.individualsEvents.toSet
     )
+
+    val chanTimeIor = gedcomChanParser.readChanRecordBlock(node)
 
     val eventsIor: Ior[Seq[String], List[GedcomEventBlock]] = node.children
       .filter { child =>
@@ -90,6 +93,7 @@ class GedcomIndividualParser @Inject() (
     for {
       name      <- nameIor
       fields    <- fieldsIor
+      chanTime  <- chanTimeIor
       events    <- eventsIor
       famcLinks <- famcLinksIor
       famsLinks <- famsLinksIor
@@ -99,6 +103,7 @@ class GedcomIndividualParser @Inject() (
         fields.get("RESN").flatMap(ResnType.fromString),
         fields.getOrElse("SEX", ""),
         gedcomHashIdTable.getIndividualIdFromString(jobId, xref),
+        chanTime.flatMap(_.toInstant),
         events,
         famcLinks,
         famsLinks,
@@ -110,8 +115,8 @@ class GedcomIndividualParser @Inject() (
 
   def gedcomIndiBlock2Sql(nodes: Seq[GedcomIndiBlock], base: Int): BatchSql = {
     val sqlStatement =
-      s"""INSERT INTO genea_individuals (indi_id, base, indi_nom, indi_prenom, indi_sexe, indi_npfx, indi_givn, indi_nick, indi_spfx, indi_nsfx, indi_resn) VALUES
-         | ({indi_id} + @startIndi, {base}, {surname}, {firstname}, {indi_sex}, {indi_npfx}, {indi_givn}, {indi_nick}, {indi_spfx}, {indi_nsfx}, {indi_resn})""".stripMargin
+      s"""INSERT INTO genea_individuals (indi_id, base, indi_nom, indi_prenom, indi_sexe, indi_npfx, indi_givn, indi_nick, indi_spfx, indi_nsfx, indi_resn, indi_timestamp) VALUES
+         | ({indi_id} + @startIndi, {base}, {surname}, {firstname}, {indi_sex}, {indi_npfx}, {indi_givn}, {indi_nick}, {indi_spfx}, {indi_nsfx}, {indi_resn}, {indi_timestamp})""".stripMargin
 
     val parameters: Seq[Seq[NamedParameter]] = nodes.map { node =>
       val nameRegex            = "([^/]*)/([^/]*)/(.*)".r
@@ -121,17 +126,18 @@ class GedcomIndividualParser @Inject() (
       }
 
       Seq[NamedParameter](
-        "indi_id"   -> node.id,
-        "base"      -> base,
-        "surname"   -> surname,
-        "firstname" -> firstname,
-        "indi_sex"  -> node.sex,
-        "indi_npfx" -> node.nameStructure.npfx,
-        "indi_givn" -> node.nameStructure.givn,
-        "indi_nick" -> node.nameStructure.nick,
-        "indi_spfx" -> node.nameStructure.spfx,
-        "indi_nsfx" -> node.nameStructure.nsfx,
-        "indi_resn" -> node.resn.map(resn => s"$resn")
+        "indi_id"        -> node.id,
+        "base"           -> base,
+        "surname"        -> surname,
+        "firstname"      -> firstname,
+        "indi_sex"       -> node.sex,
+        "indi_npfx"      -> node.nameStructure.npfx,
+        "indi_givn"      -> node.nameStructure.givn,
+        "indi_nick"      -> node.nameStructure.nick,
+        "indi_spfx"      -> node.nameStructure.spfx,
+        "indi_nsfx"      -> node.nameStructure.nsfx,
+        "indi_resn"      -> node.resn.map(resn => s"$resn"),
+        "indi_timestamp" -> node.chan
       )
     }
 

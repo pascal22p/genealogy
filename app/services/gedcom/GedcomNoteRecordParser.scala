@@ -12,6 +12,7 @@ import models.gedcom.GedcomNoteRecordBlock
 @Singleton
 class GedcomNoteRecordParser @Inject() (
     gedcomCommonParser: GedcomCommonParser,
+    gedcomChanParser: GedcomChanParser,
     gedcomHashIdTable: GedcomHashIdTable
 ) {
 
@@ -29,31 +30,36 @@ class GedcomNoteRecordParser @Inject() (
 
     val textIor = gedcomCommonParser.readTagContent(node)
 
+    val chanIor = gedcomChanParser.readChanRecordBlock(node)
+
     val unsupportedIor = gedcomCommonParser.readChildren(
       Some(node),
       supported = Set.empty,
-      handledElsewhere = Set("CONC", "CONT")
+      handledElsewhere = Set("CONC", "CONT", "CHAN")
     )
 
     for {
       text <- textIor
+      chan <- chanIor
       _    <- unsupportedIor
     } yield GedcomNoteRecordBlock(
       gedcomHashIdTable.getNoteIdFromString(jobId, xref),
-      text.getOrElse("NOTE", "")
+      text.getOrElse("NOTE", ""),
+      chan.flatMap(_.toInstant)
     )
   }
 
   def gedcomNoteRecordBlock2Sql(nodes: Seq[GedcomNoteRecordBlock], base: Int): BatchSql = {
     val sqlStatement =
-      """INSERT INTO `genea_notes` (`notes_id`, `notes_text`, `base`)
-        |VALUES ({notes_id} + @startNote, {notes_text}, {base})""".stripMargin
+      """INSERT INTO `genea_notes` (`notes_id`, `notes_text`, `base`, `notes_timestamp`)
+        |VALUES ({notes_id} + @startNote, {notes_text}, {base}, {notes_timestamp})""".stripMargin
 
     val parameters = nodes.map { node =>
       Seq[NamedParameter](
-        "notes_id"   -> node.id,
-        "notes_text" -> node.text,
-        "base"       -> base
+        "notes_id"        -> node.id,
+        "notes_text"      -> node.text,
+        "base"            -> base,
+        "notes_timestamp" -> node.chan
       )
     }
 

@@ -1,5 +1,7 @@
 package models.gedcom
 
+import java.time.Instant
+
 import models.ResnType.ResnType
 
 final case class GedcomFamilyBlock(
@@ -9,5 +11,6 @@ final case class GedcomFamilyBlock(
     children: Set[Int],
     events: Seq[GedcomEventBlock],
     resn: Option[ResnType],
-    noteXrefs: Seq[String] = Seq.empty
+    noteXrefs: Seq[String],
+    chan: Option[Instant]
 )

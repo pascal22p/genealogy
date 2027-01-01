@@ -16,7 +16,8 @@ import utils.Constants
 class GedcomFamilyParser @Inject() (
     gedcomCommonParser: GedcomCommonParser,
     gedcomHashIdTable: GedcomHashIdTable,
-    gedcomEventParser: GedcomEventParser
+    gedcomEventParser: GedcomEventParser,
+    gedcomChanParser: GedcomChanParser
 ) {
 
   def readFamilyBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomFamilyBlock] = {
@@ -78,7 +79,10 @@ class GedcomFamilyParser @Inject() (
           result.combine(gedcomEventParser.readEventBlock(node, jobId).map(Seq(_)))
       }
 
-    val allTagList = List("RESN", "HUSB", "WIFE", "CHIL") ++ eventsIor.right.fold(List.empty[String])(_.map(_.tag))
+    val chanIor = gedcomChanParser.readChanRecordBlock(node)
+
+    val allTagList =
+      List("RESN", "HUSB", "WIFE", "CHIL", "CHAN") ++ eventsIor.right.fold(List.empty[String])(_.map(_.tag))
 
     val ignoredContent: Ior[Seq[String], Map[String, String]] = {
       val warnings = node.children
@@ -98,6 +102,7 @@ class GedcomFamilyParser @Inject() (
       wife     <- wifeIor
       children <- childrenIor
       events   <- eventsIor
+      chan     <- chanIor
       _        <- ignoredContent
     } yield {
       GedcomFamilyBlock(
@@ -107,7 +112,8 @@ class GedcomFamilyParser @Inject() (
         children.toSet.map(gedcomHashIdTable.getIndividualIdFromString(jobId, _)),
         events,
         resn,
-        gedcomCommonParser.readNoteLinks(node)
+        gedcomCommonParser.readNoteLinks(node),
+        chan.flatMap(_.toInstant)
       )
     }
 
@@ -115,8 +121,8 @@ class GedcomFamilyParser @Inject() (
 
   def gedcomFamilyBlock2Sql(nodes: Seq[GedcomFamilyBlock], base: Int): BatchSql = {
     val sqlStatement =
-      s"""INSERT INTO `genea_familles` (`familles_id`, `base`, `familles_wife`, `familles_husb`, `familles_resn`, `familles_refn`, `familles_refn_type`)
-         |VALUES ({familles_id} + @startFamily, {base}, {familles_wife} + @startIndi, {familles_husb} + @startIndi, {familles_resn}, {familles_refn}, {familles_refn_type})""".stripMargin
+      s"""INSERT INTO `genea_familles` (`familles_id`, `base`, `familles_wife`, `familles_husb`, `familles_resn`, `familles_refn`, `familles_refn_type`, `familles_timestamp`)
+         |VALUES ({familles_id} + @startFamily, {base}, {familles_wife} + @startIndi, {familles_husb} + @startIndi, {familles_resn}, {familles_refn}, {familles_refn_type}, {familles_timestamp})""".stripMargin
 
     val parameters = nodes.map { node =>
       Seq[NamedParameter](
@@ -126,7 +132,8 @@ class GedcomFamilyParser @Inject() (
         "familles_husb"      -> node.husb,
         "familles_resn"      -> node.resn.map(resn => s"$resn"),
         "familles_refn"      -> "",
-        "familles_refn_type" -> ""
+        "familles_refn_type" -> "",
+        "familles_timestamp" -> node.chan
       )
     }
 
