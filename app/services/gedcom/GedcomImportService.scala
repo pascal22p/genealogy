@@ -188,9 +188,9 @@ class GedcomImportService @Inject() (
 
               case None =>
                 if (indi.sex == "F") {
-                  Some(GedcomFamilyBlock(famLink, Some(indi.id), None, Set.empty, List.empty, None))
+                  Some(GedcomFamilyBlock(famLink, Some(indi.id), None, Set.empty, Seq.empty, None, Seq.empty, None))
                 } else {
-                  Some(GedcomFamilyBlock(famLink, None, Some(indi.id), Set.empty, List.empty, None))
+                  Some(GedcomFamilyBlock(famLink, None, Some(indi.id), Set.empty, Seq.empty, None, Seq.empty, None))
                 }
             }
           }
@@ -198,7 +198,7 @@ class GedcomImportService @Inject() (
           indi.famcLinks.foreach { famLink =>
             families.updateWith(famLink) {
               case Some(family) => Some(family.copy(children = family.children + indi.id))
-              case None         => Some(GedcomFamilyBlock(famLink, None, None, Set(indi.id), List.empty, None))
+              case None         => Some(GedcomFamilyBlock(famLink, None, None, Set(indi.id), Seq.empty, None, Seq.empty, None))
             }
           }
         }

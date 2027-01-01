@@ -1,3 +1,5 @@
 package models.gedcom
 
-final case class GedcomNoteRecordBlock(id: Int, text: String)
+import java.time.Instant
+
+final case class GedcomNoteRecordBlock(id: Int, text: String, chan: Option[Instant])

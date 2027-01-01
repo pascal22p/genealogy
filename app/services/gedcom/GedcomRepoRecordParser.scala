@@ -102,8 +102,8 @@ class GedcomRepoRecordParser @Inject() (
         |VALUES ({addr_id} + @startAddress, {base}, {addr_addr}, {addr_city}, {addr_stae}, {addr_post}, {addr_ctry}, {addr_phon1}, {addr_phon2}, {addr_phon3}, {addr_email1}, {addr_email2}, {addr_email3}, {addr_fax1}, {addr_fax2}, {addr_fax3}, {addr_www1}, {addr_www2}, {addr_www3})""".stripMargin
 
     val repoStatement =
-      """INSERT INTO `genea_repository` (`repo_id`, `base`, `repo_name`, `repo_rin`, `addr_id`)
-        |VALUES ({repo_id} + @startRepo, {base}, {repo_name}, {repo_rin}, {addr_id} + @startAddress)""".stripMargin
+      """INSERT INTO `genea_repository` (`repo_id`, `base`, `repo_name`, `repo_rin`, `addr_id`, `repo_timestamp`)
+        |VALUES ({repo_id} + @startRepo, {base}, {repo_name}, {repo_rin}, {addr_id} + @startAddress, {repo_timestamp})""".stripMargin
 
     def numbered(prefix: String, values: Seq[String]): Seq[NamedParameter] =
       (0 to 2).map[NamedParameter](i => s"$prefix${i + 1}" -> values.lift(i).getOrElse(""))
@@ -126,11 +126,12 @@ class GedcomRepoRecordParser @Inject() (
 
     val repoParameters = nodes.map { repo =>
       Seq[NamedParameter](
-        "repo_id"   -> repo.id,
-        "base"      -> base,
-        "repo_name" -> repo.name,
-        "repo_rin"  -> repo.rin,
-        "addr_id"   -> repo.address.map(_.id)
+        "repo_id"        -> repo.id,
+        "base"           -> base,
+        "repo_name"      -> repo.name,
+        "repo_rin"       -> repo.rin,
+        "addr_id"        -> repo.address.map(_.id),
+        "repo_timestamp" -> Option.empty[String]
       )
     }
 

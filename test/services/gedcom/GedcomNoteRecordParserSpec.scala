@@ -1,11 +1,14 @@
 package services.gedcom
 
+import java.time.Instant
+
 import testUtils.BaseSpec
 
 class GedcomNoteRecordParserSpec extends BaseSpec {
 
   val gedcomCommonParser = new GedcomCommonParser
-  val sut                = new GedcomNoteRecordParser(gedcomCommonParser, new GedcomHashIdTable)
+  val gedcomChanParser   = new GedcomChanParser(gedcomCommonParser)
+  val sut                = new GedcomNoteRecordParser(gedcomCommonParser, gedcomChanParser, new GedcomHashIdTable)
 
   private def read(gedcom: String) =
     sut.readNoteRecordBlock(
@@ -20,10 +23,14 @@ class GedcomNoteRecordParserSpec extends BaseSpec {
           |1 CONC same line
           |1 CONT second line
           |1 CONT
-          |1 CONT fourth line"""
+          |1 CONT fourth line
+          |1 CHAN
+          |2 DATE 23 MAR 2013
+          |3 TIME 23:00:13"""
       )
 
       result.right.map(_.text) mustBe Some("First line, same line\nsecond line\n\nfourth line")
+      result.right.flatMap(_.chan) mustBe Some(Instant.parse("2013-03-23T23:00:13Z"))
       result.left.getOrElse(Seq.empty) mustBe empty
     }
 

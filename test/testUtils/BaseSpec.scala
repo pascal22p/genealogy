@@ -3,6 +3,7 @@ package testUtils
 import java.time.temporal.ChronoUnit
 import java.time.Instant
 
+import models.gedcom.GedcomNode
 import models.Attributes
 import models.Child
 import models.EventDetail
@@ -185,4 +186,27 @@ trait BaseSpec
       medias: List[Media] = List.empty
   ): SourCitation =
     SourCitation(id, record, page, even, role, dates, text, quay, subm, timestamp, ownerId, sourceType, medias)
+
+  def fakeChanNode(date: String = "12 MAR 2026", time: String = "12:13:14") =
+    GedcomNode(
+      "CHAN",
+      "1 CHAN",
+      1,
+      1,
+      None,
+      None,
+      List(
+        GedcomNode(
+          "DATE",
+          s"2 DATE $date",
+          2,
+          1,
+          None,
+          Some(date),
+          List(
+            GedcomNode("TIME", s"3 TIME $time", 3, 1, None, Some(time), List.empty)
+          )
+        )
+      )
+    )
 }

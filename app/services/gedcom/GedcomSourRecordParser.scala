@@ -1,5 +1,6 @@
 package services.gedcom
 
+import java.time.Instant
 import javax.inject.Inject
 
 import anorm.BatchSql
@@ -104,22 +105,23 @@ class GedcomSourRecordParser @Inject() (
 
   def gedcomSourRecordBlock2Sql(nodes: Seq[GedcomSourRecordBlock], base: Int): BatchSql = {
     val sqlStatement =
-      """INSERT INTO `genea_sour_records` (`sour_records_id`, `sour_records_auth`, `sour_records_title`, `sour_records_abbr`, `sour_records_publ`, `sour_records_agnc`, `sour_records_rin`, `repo_id`, `repo_caln`, `repo_medi`, `base`)
-        |VALUES ({sour_records_id} + @startSourRecord, {sour_records_auth}, {sour_records_title}, {sour_records_abbr}, {sour_records_publ}, {sour_records_agnc}, {sour_records_rin}, {repo_id} + @startRepo, {repo_caln}, {repo_medi}, {base})""".stripMargin
+      """INSERT INTO `genea_sour_records` (`sour_records_id`, `sour_records_auth`, `sour_records_title`, `sour_records_abbr`, `sour_records_publ`, `sour_records_agnc`, `sour_records_rin`, `repo_id`, `repo_caln`, `repo_medi`, `base`, `sour_records_timestamp`)
+        |VALUES ({sour_records_id} + @startSourRecord, {sour_records_auth}, {sour_records_title}, {sour_records_abbr}, {sour_records_publ}, {sour_records_agnc}, {sour_records_rin}, {repo_id} + @startRepo, {repo_caln}, {repo_medi}, {base}, {sour_records_timestamp})""".stripMargin
 
     val parameters = nodes.map { node =>
       Seq[NamedParameter](
-        "sour_records_id"    -> node.id,
-        "sour_records_auth"  -> node.auth,
-        "sour_records_title" -> node.title,
-        "sour_records_abbr"  -> node.abbr,
-        "sour_records_publ"  -> node.publ,
-        "sour_records_agnc"  -> node.dataAgnc,
-        "sour_records_rin"   -> node.rin,
-        "repo_id"            -> node.repo,
-        "repo_caln"          -> node.repoCaln,
-        "repo_medi"          -> node.repoMedi,
-        "base"               -> base
+        "sour_records_id"        -> node.id,
+        "sour_records_auth"      -> node.auth,
+        "sour_records_title"     -> node.title,
+        "sour_records_abbr"      -> node.abbr,
+        "sour_records_publ"      -> node.publ,
+        "sour_records_agnc"      -> node.dataAgnc,
+        "sour_records_rin"       -> node.rin,
+        "repo_id"                -> node.repo,
+        "repo_caln"              -> node.repoCaln,
+        "repo_medi"              -> node.repoMedi,
+        "base"                   -> base,
+        "sour_records_timestamp" -> Option.empty[Instant]
       )
     }
 

@@ -1,5 +1,7 @@
 package services.gedcom
 
+import java.time.Instant
+
 import anorm.BatchSql
 import anorm.NamedParameter
 import cats.data.Ior
@@ -17,6 +19,7 @@ class GedcomEventParser @Inject() (
     gedcomHashIdTable: GedcomHashIdTable,
     gedcomPlaceParser: GedcomPlaceParser,
     gedcomCommonParser: GedcomCommonParser,
+    gedcomChanParser: GedcomChanParser,
     gedcomNoteLinkParser: GedcomNoteLinkParser
 ) {
 
@@ -26,12 +29,12 @@ class GedcomEventParser @Inject() (
   private val familyLink     = EventLink("rel_familles_events", "familles_id", "@startFamily")
 
   private val eventStatement =
-    """INSERT INTO `genea_events_details` (`events_details_id`, `place_id`, `addr_id`, `events_details_descriptor`, `events_details_gedcom_date`, `events_details_age`, `events_details_cause`, `jd_count`, `jd_precision`, `jd_calendar`, `events_details_famc`, `events_details_adop`, `base`)
-      |VALUES ({events_details_id} + @startEvent, {place_id} + @startPlace, {addr_id}, {events_details_descriptor}, {events_details_gedcom_date}, {events_details_age}, {events_details_cause}, {jd_count}, {jd_precision}, {jd_calendar}, {events_details_famc}, {events_details_adop}, {base})""".stripMargin
+    """INSERT INTO `genea_events_details` (`events_details_id`, `place_id`, `addr_id`, `events_details_descriptor`, `events_details_gedcom_date`, `events_details_age`, `events_details_cause`, `jd_count`, `jd_precision`, `jd_calendar`, `events_details_famc`, `events_details_adop`, `base`, `events_details_timestamp`)
+      |VALUES ({events_details_id} + @startEvent, {place_id} + @startPlace, {addr_id}, {events_details_descriptor}, {events_details_gedcom_date}, {events_details_age}, {events_details_cause}, {jd_count}, {jd_precision}, {jd_calendar}, {events_details_famc}, {events_details_adop}, {base}, {events_details_timestamp})""".stripMargin
 
   private val citationStatement =
-    """INSERT INTO `genea_sour_citations` (`sour_citations_id`, `sour_records_id`, `sour_citations_page`, `sour_citations_even`, `sour_citations_even_role`, `sour_citations_data_dates`, `sour_citations_data_text`, `sour_citations_quay`, `sour_citations_subm`, `base`)
-      |VALUES ({sour_citations_id} + @startSourCitation, {sour_records_id} + @startSourRecord, {sour_citations_page}, {sour_citations_even}, {sour_citations_even_role}, {sour_citations_data_dates}, {sour_citations_data_text}, {sour_citations_quay}, {sour_citations_subm}, {base})""".stripMargin
+    """INSERT INTO `genea_sour_citations` (`sour_citations_id`, `sour_records_id`, `sour_citations_page`, `sour_citations_even`, `sour_citations_even_role`, `sour_citations_data_dates`, `sour_citations_data_text`, `sour_citations_quay`, `sour_citations_subm`, `base`, `sour_citations_timestamp`)
+      |VALUES ({sour_citations_id} + @startSourCitation, {sour_records_id} + @startSourRecord, {sour_citations_page}, {sour_citations_even}, {sour_citations_even_role}, {sour_citations_data_dates}, {sour_citations_data_text}, {sour_citations_quay}, {sour_citations_subm}, {base}, {sour_citations_timestamp})""".stripMargin
 
   private val citationLinkStatement =
     """INSERT INTO `rel_events_sources` (`events_details_id`, `sour_citations_id`)
@@ -50,14 +53,18 @@ class GedcomEventParser @Inject() (
       .filterNot(child => Set("DATE", "PLAC", "SOUR").contains(child.name) || gedcomCommonParser.isNoteLink(child))
       .map(child => s"Line ${child.lineNumber}: `${child.line}` in event is not supported")
 
+    val chanTimeIor = gedcomChanParser.readChanRecordBlock(node)
+
     Ior.Both(
-      unsupported ++ place.left.getOrElse(Seq.empty) ++ citations.left.getOrElse(Seq.empty),
+      unsupported ++ place.left.getOrElse(Seq.empty) ++ citations.left.getOrElse(Seq.empty) ++ chanTimeIor.left
+        .getOrElse(Seq.empty),
       GedcomEventBlock(
         node.name,
         node.children.find(_.name == "DATE").flatMap(_.content).getOrElse(""),
         place.right.flatten,
         citations.right.getOrElse(Seq.empty),
-        gedcomCommonParser.readNoteLinks(node)
+        gedcomCommonParser.readNoteLinks(node),
+        chanTimeIor.right.fold(None)(_.flatMap(_.toInstant))
       )
     )
   }
@@ -95,8 +102,8 @@ class GedcomEventParser @Inject() (
     } yield (eventId, gedcomHashIdTable.getSourCitationId(jobId), citation)
 
     val linkStatement =
-      s"""INSERT INTO `${link.table}` (`events_details_id`, `${link.ownerColumn}`, `events_tag`, `events_attestation`)
-         |VALUES ({events_details_id} + @startEvent, {owner_id} + ${link.ownerOffset}, {events_tag}, {events_attestation})""".stripMargin
+      s"""INSERT INTO `${link.table}` (`events_details_id`, `${link.ownerColumn}`, `events_tag`, `events_attestation`, `timestamp`)
+         |VALUES ({events_details_id} + @startEvent, {owner_id} + ${link.ownerOffset}, {events_tag}, {events_attestation}, {timestamp})""".stripMargin
 
     val eventRows = eventsWithId.map {
       case (eventId, _, event) =>
@@ -113,7 +120,8 @@ class GedcomEventParser @Inject() (
           "jd_calendar"                -> Option.empty[String],
           "events_details_famc"        -> Option.empty[String],
           "events_details_adop"        -> Option.empty[String],
-          "base"                       -> base
+          "base"                       -> base,
+          "events_details_timestamp"   -> event.chan
         )
     }
 
@@ -123,7 +131,8 @@ class GedcomEventParser @Inject() (
           "events_details_id"  -> eventId,
           "owner_id"           -> ownerId,
           "events_tag"         -> event.tag,
-          "events_attestation" -> Option.empty[String]
+          "events_attestation" -> Option.empty[String],
+          "timestamp"          -> event.chan
         )
     }
 
@@ -139,7 +148,8 @@ class GedcomEventParser @Inject() (
           "sour_citations_data_text"  -> citation.dataText,
           "sour_citations_quay"       -> citation.quay,
           "sour_citations_subm"       -> citation.subm,
-          "base"                      -> base
+          "base"                      -> base,
+          "sour_citations_timestamp"  -> Option.empty[Instant]
         )
     }
 
