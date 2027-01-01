@@ -19,7 +19,8 @@ Test / Keys.fork := true
 Universal / javaOptions ++= Seq(
   "-Dpidfile.path=/dev/null",
   s"-Dgit.commit.hash=v${version.value}-snapshot-$shortCommitHash",
-  "-XX:+PreserveFramePointer"
+  "-XX:+PreserveFramePointer",
+  "-Duser.timezone=UTC"
 )
 
 packageName := "genealogy"
@@ -117,6 +118,9 @@ lazy val genealogy = (project in file("."))
     ),
     semanticdbEnabled := true,
     semanticdbTargetRoot := (Compile / target).value / "semanticdb",
+    javaOptions ++= Seq(
+      "-Duser.timezone=UTC"
+    ),
     scalacOptions ++= Seq(
       "-no-indent",
       "-deprecation",

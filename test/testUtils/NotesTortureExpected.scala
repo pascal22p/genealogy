@@ -2,7 +2,7 @@ package testUtils
 
 object NotesTortureExpected {
   val value: String =
-    """(notes_id = 1, base = 1, notes_text = Test link to a graphics file about the main Submitter of this file., notes_timestamp = Some(1999-05-24 17:39:55.0))
+    """(notes_id = 1, base = 1, notes_text = Test link to a graphics file about the main Submitter of this file., notes_timestamp = Some(1999-05-24 16:39:55.0))
       |(notes_id = 2, base = 1, notes_text = Comments on "Family History Library" REPOSITORY Record.
       |
       |This record uses all possible GEDCOM tags for a REPOSITORY record. Some things to look for are:
@@ -51,14 +51,14 @@ object NotesTortureExpected {
       |
       |14. This record has all remaining tags allowed in individual records for user reference number, record ID, record file number, ancestral file number, and the changed date., notes_timestamp = Some(2001-01-12 00:36:39.0))
       |(notes_id = 4, base = 1, notes_text = Notes on this LDS event. All possible LDS ordinance detail tags are used in this event., notes_timestamp = Some(2000-03-06 22:05:42.0))
-      |(notes_id = 5, base = 1, notes_text = Notes on this LDS Spouse Sealing Event., notes_timestamp = Some(1999-05-26 23:38:25.0))
+      |(notes_id = 5, base = 1, notes_text = Notes on this LDS Spouse Sealing Event., notes_timestamp = Some(1999-05-26 22:38:25.0))
       |(notes_id = 6, base = 1, notes_text = Some specific note about the birth event.
       |
-      |These notes are in a separate NOTE record. These notes also have their own source citation structure., notes_timestamp = Some(2000-06-18 02:09:46.0))
+      |These notes are in a separate NOTE record. These notes also have their own source citation structure., notes_timestamp = Some(2000-06-18 01:09:46.0))
       |(notes_id = 7, base = 1, notes_text = These are notes in a NOTE record. It is a bit redundant, but you can add source citations directly to NOTE records in addition to adding source citations to the initial GEDCOM structure that the notes are about.
       |
-      |This example source citation in a NOTE record has all possible source citation fields filled in., notes_timestamp = Some(1999-06-09 14:16:57.0))
-      |(notes_id = 8, base = 1, notes_text = A possessions source note., notes_timestamp = Some(2000-06-18 02:37:42.0))
+      |This example source citation in a NOTE record has all possible source citation fields filled in., notes_timestamp = Some(1999-06-09 13:16:57.0))
+      |(notes_id = 8, base = 1, notes_text = A possessions source note., notes_timestamp = Some(2000-06-18 01:37:42.0))
       |(notes_id = 9, base = 1, notes_text = This is a second source citation in this record., notes_timestamp = Some(2000-03-06 22:18:51.0))
       |(notes_id = 10, base = 1, notes_text = These notes can be used to add more information about the multimedia file linked to this SOURCE record., notes_timestamp = Some(2000-03-12 09:49:23.0))
       |(notes_id = 11, base = 1, notes_text = Comments on "Everything You Every Wanted to Know about GEDCOM Tags" SOURCE Record.
@@ -73,7 +73,7 @@ object NotesTortureExpected {
       |
       |3. Are the multimedia links preserved?
       |
-      |4. This record as two sets of notes - this one in a separate record and a second one embedded in the SOURCE record. Are they both imported and kept separate?, notes_timestamp = Some(2000-06-13 18:04:24.0))
+      |4. This record as two sets of notes - this one in a separate record and a second one embedded in the SOURCE record. Are they both imported and kept separate?, notes_timestamp = Some(2000-06-13 17:04:24.0))
       |(notes_id = 12, base = 1, notes_text = Comments on "All I Know About GEDCOM, I Learned on the Internet" SOURCE record.
       |
       |This is another SOURCE record. How does the importing software handle multiple sources in the GEDCOM file? This source only fills a few GEDCOM structures., notes_timestamp = Some(2000-03-12 12:46:21.0))
@@ -132,14 +132,14 @@ object NotesTortureExpected {
       |
       |File links in GEDCOM are created by having an OBJE structure with the path name to the file in a subordinate FILE tag and the format of the file in a subordinate FORM tag. It does not make sense to limit file links to the small set of multimedia file types mentioned in the GEDCOM standard (see INDIVIDUAL record "Standard GEDCOM Filelinks" for those file types). The INDIVIDUAL record "Nonstandard Multimedia Filelinks" has sample links to other types of multimedia files not included in the standard GEDCOM list. This INDIVIDUAL record has links to some non-multimedia files types.
       |
-      |What will a genealogy program do when it encounters such logical extensions to GEDCOM file links? Good programs will follow the links. Weaker programs will simply delete them from your file (it is bad manners to delete someone's data)., notes_timestamp = Some(2000-06-20 02:06:34.0))
+      |What will a genealogy program do when it encounters such logical extensions to GEDCOM file links? Good programs will follow the links. Weaker programs will simply delete them from your file (it is bad manners to delete someone's data)., notes_timestamp = Some(2000-06-20 01:06:34.0))
       |(notes_id = 19, base = 1, notes_text = Comments on "Extra URL Filelinks" INDIVIDUAL Record.
       |
       |File links in GEDCOM are created by having an OBJE structure with the path name to the file in a subordinate FILE tag and the format of the file in a subordinate FORM tag. It does not make sense to limit file links to the small set of multimedia file types mentioned in the GEDCOM standard (see INDIVIDUAL record "Standard GEDCOM Filelinks" for those file types) or even to limit them to local files. This INDIVIDUAL record has a series of links with universal resource locators (URL) in the FILE tag and the file "URL" in the FORM tag.
       |
       |The sample URL links include links to a web sites, a link to an FTP site, and a link to send email.
       |
-      |This extension of file links to URL links is non-standard GEDCOM. What will a genealogy program do when in encounters URL file links? Cleaver programs will find the file on the Internet using your default browser, FTP program, or email program. Weaker programs will simply delete them from your file (it is bad manners to delete someone's data)., notes_timestamp = Some(2000-06-20 02:09:48.0))
+      |This extension of file links to URL links is non-standard GEDCOM. What will a genealogy program do when in encounters URL file links? Cleaver programs will find the file on the Internet using your default browser, FTP program, or email program. Weaker programs will simply delete them from your file (it is bad manners to delete someone's data)., notes_timestamp = Some(2000-06-20 01:09:48.0))
       |(notes_id = 20, base = 1, notes_text = Comments on "Charlie Accented ANSEL" INDIVIDUAL Record.
       |
       |To represent accented characters, the ANSEL character set uses two-byte codes. The first byte is E0 to FB or FE (hexadecimal); the second byte is the letter to be accented.
@@ -361,10 +361,10 @@ object NotesTortureExpected {
       |C6 inverted exclamation mark (¡)
       |CD midline e - LDS extension (e)
       |CE midline o - LDS extension (o)
-      |CF es zet (ß), notes_timestamp = Some(2000-06-13 17:28:45.0))
+      |CF es zet (ß), notes_timestamp = Some(2000-06-13 16:28:45.0))
       |(notes_id = 22, base = 1, notes_text = Comments on "Teresa Mary Caregiver" INDIVIDUAL Record.
       |
-      |This record is the adoptive mother of "Joseph Tag Torture". She is linked to a family record, but there is no husband in that record., notes_timestamp = Some(2000-06-13 18:14:28.0))
+      |This record is the adoptive mother of "Joseph Tag Torture". She is linked to a family record, but there is no husband in that record., notes_timestamp = Some(2000-06-13 17:14:28.0))
       |(notes_id = 23, base = 1, notes_text = Comments on "William Joseph Torture" INDIVIDUAL Record.
       |
       |This record is the natural father of "Joseph Tag Torture". He is linked to a family record, but there is no wife in that record., notes_timestamp = Some(2001-01-11 15:31:12.0))
