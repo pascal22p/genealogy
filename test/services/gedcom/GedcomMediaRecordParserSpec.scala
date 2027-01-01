@@ -5,7 +5,7 @@ import testUtils.BaseSpec
 class GedcomMediaRecordParserSpec extends BaseSpec {
 
   val gedcomCommonParser = new GedcomCommonParser
-  val gedcomChanParser = new GedcomChanParser(gedcomCommonParser)
+  val gedcomChanParser   = new GedcomChanParser(gedcomCommonParser)
   val sut                = new GedcomMediaRecordParser(gedcomCommonParser, gedcomChanParser, new GedcomHashIdTable)
 
   private def parse(gedcom: String) =
@@ -45,11 +45,11 @@ class GedcomMediaRecordParserSpec extends BaseSpec {
         """0 @M1@ OBJE
           |1 FILE photo.jpg
           |0 @M2@ OBJE
-          |1 FILE PHOTO.jpg"""
+          |1 FILE photo.jpg"""
       )
 
       sut.readDuplicateWarnings(nodes, "jobId").toSeq mustBe Seq(
-        "Line 3: `0 @M2@ OBJE` uses the file `PHOTO.jpg` again and is not imported"
+        "Line 3: `0 @M2@ OBJE` uses the file `photo.jpg` again and is not imported"
       )
     }
   }

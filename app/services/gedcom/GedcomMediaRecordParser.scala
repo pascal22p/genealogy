@@ -1,6 +1,5 @@
 package services.gedcom
 
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,9 +38,13 @@ class GedcomMediaRecordParser @Inject() (
     val xref     = gedcomCommonParser.requireXref(node, "OBJE")
     val fileNode = node.children.find(_.name == "FILE")
 
-    val fieldsIor = gedcomCommonParser.readChildren(Some(node), supported = Set("FILE", "TITL", "FORM"))
-    val fileIor   = gedcomCommonParser.readChildren(fileNode, supported = Set("FORM", "TITL"))
-    val formIor   =
+    val fieldsIor = gedcomCommonParser.readChildren(
+      Some(node),
+      supported = Set("FILE", "TITL", "FORM"),
+      handledElsewhere = Set("CHAN")
+    )
+    val fileIor = gedcomCommonParser.readChildren(fileNode, supported = Set("FORM", "TITL"))
+    val formIor =
       gedcomCommonParser.readChildren(fileNode.flatMap(_.children.find(_.name == "FORM")), supported = Set.empty)
 
     val chanTimeIor = gedcomChanParser.readChanRecordBlock(node)
@@ -49,7 +52,7 @@ class GedcomMediaRecordParser @Inject() (
     val result = for {
       fields <- fieldsIor
       file   <- fileIor
-      chan <- chanTimeIor
+      chan   <- chanTimeIor
       _      <- formIor
     } yield GedcomMediaRecordBlock(
       gedcomHashIdTable.getMediaIdFromString(jobId, xref),
@@ -89,7 +92,7 @@ class GedcomMediaRecordParser @Inject() (
   }
 
   def distinctFiles(medias: Seq[GedcomMediaRecordBlock]): Seq[GedcomMediaRecordBlock] =
-    medias.filter(_.file.nonEmpty).distinctBy(_.file.toLowerCase(Locale.ENGLISH))
+    medias.filter(_.file.nonEmpty).distinctBy(_.file)
 
   def gedcomMediaRecordBlock2Sql(nodes: Seq[GedcomMediaRecordBlock], base: Int): Option[BatchSql] = {
     val sqlStatement =
@@ -98,11 +101,11 @@ class GedcomMediaRecordParser @Inject() (
 
     val parameters = nodes.map { media =>
       Seq[NamedParameter](
-        "media_id"     -> media.id,
-        "base"         -> base,
-        "media_title"  -> media.title,
-        "media_format" -> media.format,
-        "media_file"   -> media.file,
+        "media_id"        -> media.id,
+        "base"            -> base,
+        "media_title"     -> media.title,
+        "media_format"    -> media.format,
+        "media_file"      -> media.file,
         "media_timestamp" -> media.chan.flatMap(_.toInstant)
       )
     }
