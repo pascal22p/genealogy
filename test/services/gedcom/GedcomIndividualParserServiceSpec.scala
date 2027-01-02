@@ -20,11 +20,13 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
 
   val mockJourneyCacheRepository: JourneyCacheRepository = mock[JourneyCacheRepository]
   val gedcomCommonParser                                 = new GedcomCommonParser
-  val gedcomHashIdTable                                  = new GedcomHashIdTable
-  val gedcomSourCitationParser                           = new GedcomSourCitationParser(gedcomCommonParser)
-  val gedcomIndividualNameParser                         = new GedcomIndividualNameParser(gedcomCommonParser)
   val gedcomChanParser                                   = new GedcomChanParser(gedcomCommonParser)
-  val gedcomPlaceParser: GedcomPlaceParser               =
+  val gedcomHashIdTable                                  = new GedcomHashIdTable
+  val gedcomMediaRecordParser                            = new GedcomMediaRecordParser(gedcomCommonParser, gedcomChanParser, gedcomHashIdTable)
+  val gedcomSourCitationParser                           =
+    new GedcomSourCitationParser(gedcomCommonParser, gedcomHashIdTable, gedcomMediaRecordParser)
+  val gedcomIndividualNameParser           = new GedcomIndividualNameParser(gedcomCommonParser)
+  val gedcomPlaceParser: GedcomPlaceParser =
     new GedcomPlaceParser(gedcomCommonParser, gedcomHashIdTable, mockJourneyCacheRepository)
   val gedcomEventParser = new GedcomEventParser(
     gedcomSourCitationParser,
@@ -39,7 +41,8 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
     gedcomHashIdTable,
     gedcomEventParser,
     gedcomChanParser,
-    gedcomIndividualNameParser
+    gedcomIndividualNameParser,
+    gedcomSourCitationParser
   )
 
   "readIndiBlock" must {
@@ -94,7 +97,7 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
       val result = sut.readIndiBlock(input, "citationJob")
 
       result.right.map(_.events.flatMap(_.sourCitations)) mustBe Some(
-        List(GedcomSourCitationBlock("S1", "p. 42", "", "", "", "", Some(3), ""))
+        List(GedcomSourCitationBlock("S1", "p. 42", "", "", "", "", Some(3), "", Seq.empty, Seq.empty))
       )
     }
 
@@ -258,7 +261,9 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
                   "13 JUL 1776",
                   "Some text\nMore text on new line",
                   Some(3),
-                  ""
+                  "",
+                  Seq.empty,
+                  Seq.empty
                 )
               ),
               Seq.empty,
@@ -282,7 +287,9 @@ class GedcomIndividualParserServiceSpec extends BaseSpec {
             )
           ),
           Set(1),
-          Set(0)
+          Set(0),
+          Seq.empty,
+          Seq.empty
         )
       )
 

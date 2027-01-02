@@ -31,6 +31,7 @@ class GedcomImportService @Inject() (
     gedcomNoteRecordParser: GedcomNoteRecordParser,
     gedcomNoteLinkParser: GedcomNoteLinkParser,
     gedcomRepoRecordParser: GedcomRepoRecordParser,
+    gedcomMediaRecordParser: GedcomMediaRecordParser,
     gedcomEventParser: GedcomEventParser,
     gedcomPlaceParser: GedcomPlaceParser,
     gedcomHashIdTable: GedcomHashIdTable,
@@ -101,6 +102,9 @@ class GedcomImportService @Inject() (
     ).on(),
     SQL(
       s"SELECT `AUTO_INCREMENT` INTO @startAddress FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_address'"
+    ).on(),
+    SQL(
+      s"SELECT `AUTO_INCREMENT` INTO @startMedia FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = '${config.databaseName}' AND TABLE_NAME = 'genea_multimedia'"
     ).on()
   )
 
@@ -161,6 +165,15 @@ class GedcomImportService @Inject() (
           )
       }
 
+    val mediaRecords = nodes
+      .filter(_.name == "OBJE")
+      .flatMap(node => gedcomMediaRecordParser.readMediaRecordBlock(node, jobId).right.toList)
+
+    val mediaRecordsSqls = gedcomMediaRecordParser
+      .distinctFiles(mediaRecords)
+      .grouped(100)
+      .flatMap(medias => gedcomMediaRecordParser.gedcomMediaRecordBlock2Sql(medias, base).toList)
+
     Await.result(
       Future.traverse(indis) { indi =>
         Future {
@@ -188,9 +201,33 @@ class GedcomImportService @Inject() (
 
               case None =>
                 if (indi.sex == "F") {
-                  Some(GedcomFamilyBlock(famLink, Some(indi.id), None, Set.empty, Seq.empty, None, Seq.empty, None))
+                  Some(
+                    GedcomFamilyBlock(
+                      famLink,
+                      Some(indi.id),
+                      None,
+                      Set.empty,
+                      Seq.empty,
+                      None,
+                      Seq.empty,
+                      Seq.empty,
+                      None
+                    )
+                  )
                 } else {
-                  Some(GedcomFamilyBlock(famLink, None, Some(indi.id), Set.empty, Seq.empty, None, Seq.empty, None))
+                  Some(
+                    GedcomFamilyBlock(
+                      famLink,
+                      None,
+                      Some(indi.id),
+                      Set.empty,
+                      Seq.empty,
+                      None,
+                      Seq.empty,
+                      Seq.empty,
+                      None
+                    )
+                  )
                 }
             }
           }
@@ -198,7 +235,8 @@ class GedcomImportService @Inject() (
           indi.famcLinks.foreach { famLink =>
             families.updateWith(famLink) {
               case Some(family) => Some(family.copy(children = family.children + indi.id))
-              case None         => Some(GedcomFamilyBlock(famLink, None, None, Set(indi.id), Seq.empty, None, Seq.empty, None))
+              case None         =>
+                Some(GedcomFamilyBlock(famLink, None, None, Set(indi.id), Seq.empty, None, Seq.empty, Seq.empty, None))
             }
           }
         }
@@ -208,7 +246,7 @@ class GedcomImportService @Inject() (
 
     val indiSqls =
       indis.iterator.grouped(100).flatMap { indis =>
-        Iterator.single(gedcomIndividualParser.gedcomIndiBlock2Sql(indis, base)) ++
+        gedcomIndividualParser.gedcomIndiBlock2Sql(indis, jobId, base) ++
           gedcomEventParser.gedcomIndividualEventBlock2Sql(indis, base, jobId, noteIds) ++
           gedcomNoteLinkParser.noteLinks2Sql(
             "rel_indi_notes",
@@ -221,7 +259,7 @@ class GedcomImportService @Inject() (
     val familySqls =
       families.values.iterator.grouped(100).flatMap { families =>
         Iterator.single(gedcomFamilyParser.gedcomFamilyBlock2Sql(families, base)) ++
-          gedcomFamilyParser.gedcomChildren2Sql(families).iterator ++
+          gedcomFamilyParser.gedcomChildren2Sql(families, jobId, base).iterator ++
           gedcomEventParser.gedcomFamilyEventBlock2Sql(families, base, jobId, noteIds) ++
           gedcomNoteLinkParser.noteLinks2Sql(
             "rel_familles_notes",
@@ -258,7 +296,7 @@ class GedcomImportService @Inject() (
     )
 
     // Order matters: notes and owners must be inserted before the links
-    placesSqls ++ noteRecordsSqls ++ placeNoteSqls ++ repoRecordsSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
+    placesSqls ++ noteRecordsSqls ++ placeNoteSqls ++ mediaRecordsSqls ++ repoRecordsSqls ++ sourRecordsSqls ++ indiSqls ++ familySqls
   }
 
   def convertTree2SQLWarnings(nodes: Seq[GedcomNode], jobId: String): Iterator[String] = {
@@ -282,13 +320,18 @@ class GedcomImportService @Inject() (
       .filter(_.name == "REPO")
       .flatMap(node => gedcomRepoRecordParser.readRepoRecordBlock(node, jobId).left.getOrElse(List.empty))
 
+    val mediaRecordsWarnings: Iterator[String] = nodes.iterator
+      .filter(_.name == "OBJE")
+      .flatMap(node => gedcomMediaRecordParser.readMediaRecordBlock(node, jobId).left.getOrElse(List.empty)) ++
+      gedcomMediaRecordParser.readDuplicateWarnings(nodes, jobId)
+
     val ignoredContent: Iterator[String] = nodes.iterator
-      .filterNot(node => List("INDI", "FAM", "SOUR", "NOTE", "REPO").contains(node.name))
+      .filterNot(node => List("INDI", "FAM", "SOUR", "NOTE", "REPO", "OBJE").contains(node.name))
       .map { node =>
         s"Line ${node.lineNumber}: `${node.line}` in root is not supported"
       }
 
-    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ noteRecordsWarnings ++ repoRecordsWarnings ++
+    indisWarnings ++ familiesWarnings ++ sourRecordsWarnings ++ noteRecordsWarnings ++ repoRecordsWarnings ++ mediaRecordsWarnings ++
       gedcomNoteLinkParser.readWarnings(nodes) ++ gedcomSourRecordParser.readMissingRepoWarnings(
         nodes
       ) ++ ignoredContent

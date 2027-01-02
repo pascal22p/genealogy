@@ -9,5 +9,6 @@ final case class GedcomSourCitationBlock(
     dataText: String,
     quay: Option[Int],
     subm: String,
-    noteXrefs: Seq[String] = Seq.empty
+    noteXrefs: Seq[String],
+    medias: Seq[GedcomMediaRecordBlock]
 )

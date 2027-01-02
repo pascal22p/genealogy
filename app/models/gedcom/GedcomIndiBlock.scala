@@ -13,5 +13,6 @@ final case class GedcomIndiBlock(
     events: List[GedcomEventBlock],
     famcLinks: Set[Int],
     famsLinks: Set[Int],
-    noteXrefs: Seq[String] = Seq.empty
+    noteXrefs: Seq[String],
+    sourCitations: Seq[GedcomSourCitationBlock]
 )

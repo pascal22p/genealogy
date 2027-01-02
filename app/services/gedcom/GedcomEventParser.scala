@@ -1,7 +1,5 @@
 package services.gedcom
 
-import java.time.Instant
-
 import anorm.BatchSql
 import anorm.NamedParameter
 import cats.data.Ior
@@ -32,22 +30,14 @@ class GedcomEventParser @Inject() (
     """INSERT INTO `genea_events_details` (`events_details_id`, `place_id`, `addr_id`, `events_details_descriptor`, `events_details_gedcom_date`, `events_details_age`, `events_details_cause`, `jd_count`, `jd_precision`, `jd_calendar`, `events_details_famc`, `events_details_adop`, `base`, `events_details_timestamp`)
       |VALUES ({events_details_id} + @startEvent, {place_id} + @startPlace, {addr_id}, {events_details_descriptor}, {events_details_gedcom_date}, {events_details_age}, {events_details_cause}, {jd_count}, {jd_precision}, {jd_calendar}, {events_details_famc}, {events_details_adop}, {base}, {events_details_timestamp})""".stripMargin
 
-  private val citationStatement =
-    """INSERT INTO `genea_sour_citations` (`sour_citations_id`, `sour_records_id`, `sour_citations_page`, `sour_citations_even`, `sour_citations_even_role`, `sour_citations_data_dates`, `sour_citations_data_text`, `sour_citations_quay`, `sour_citations_subm`, `base`, `sour_citations_timestamp`)
-      |VALUES ({sour_citations_id} + @startSourCitation, {sour_records_id} + @startSourRecord, {sour_citations_page}, {sour_citations_even}, {sour_citations_even_role}, {sour_citations_data_dates}, {sour_citations_data_text}, {sour_citations_quay}, {sour_citations_subm}, {base}, {sour_citations_timestamp})""".stripMargin
-
-  private val citationLinkStatement =
-    """INSERT INTO `rel_events_sources` (`events_details_id`, `sour_citations_id`)
-      |VALUES ({events_details_id} + @startEvent, {sour_citations_id} + @startSourCitation)""".stripMargin
-
   def readEventBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomEventBlock] = {
     val place = node.children
       .find(_.name == "PLAC")
       .flatTraverse(gedcomPlaceParser.readPlaceBlock(_, jobId))
 
-    val citations = node.children
+    val citationsIor = node.children
       .filter(_.name == "SOUR")
-      .traverse(gedcomSourCitationParser.readSourCitationBlock)
+      .traverse(gedcomSourCitationParser.readSourCitationBlock(_, jobId))
 
     val unsupported = node.children
       .filterNot(child => Set("DATE", "PLAC", "SOUR").contains(child.name) || gedcomCommonParser.isNoteLink(child))
@@ -56,13 +46,13 @@ class GedcomEventParser @Inject() (
     val chanTimeIor = gedcomChanParser.readChanRecordBlock(node)
 
     Ior.Both(
-      unsupported ++ place.left.getOrElse(Seq.empty) ++ citations.left.getOrElse(Seq.empty) ++ chanTimeIor.left
+      unsupported ++ place.left.getOrElse(Seq.empty) ++ citationsIor.left.getOrElse(Seq.empty) ++ chanTimeIor.left
         .getOrElse(Seq.empty),
       GedcomEventBlock(
         node.name,
         node.children.find(_.name == "DATE").flatMap(_.content).getOrElse(""),
         place.right.flatten,
-        citations.right.getOrElse(Seq.empty),
+        citationsIor.right.getOrElse(Seq.empty),
         gedcomCommonParser.readNoteLinks(node),
         chanTimeIor.right.fold(None)(_.flatMap(_.toInstant))
       )
@@ -136,34 +126,18 @@ class GedcomEventParser @Inject() (
         )
     }
 
-    val citationRows = citations.map {
-      case (_, citationId, citation) =>
-        Seq[NamedParameter](
-          "sour_citations_id"         -> citationId,
-          "sour_records_id"           -> gedcomHashIdTable.getSourRecordIdFromString(jobId, citation.id),
-          "sour_citations_page"       -> citation.page,
-          "sour_citations_even"       -> citation.even,
-          "sour_citations_even_role"  -> citation.evenRole,
-          "sour_citations_data_dates" -> citation.dataDate,
-          "sour_citations_data_text"  -> citation.dataText,
-          "sour_citations_quay"       -> citation.quay,
-          "sour_citations_subm"       -> citation.subm,
-          "base"                      -> base,
-          "sour_citations_timestamp"  -> Option.empty[Instant]
-        )
-    }
-
-    val citationLinkRows = citations.map {
-      case (eventId, citationId, _) =>
-        Seq[NamedParameter]("events_details_id" -> eventId, "sour_citations_id" -> citationId)
-    }
-
     Seq(
       batch(eventStatement, eventRows),
-      batch(linkStatement, linkRows),
-      batch(citationStatement, citationRows),
-      batch(citationLinkStatement, citationLinkRows)
+      batch(linkStatement, linkRows)
     ).flatten.iterator ++
+      gedcomSourCitationParser.sourCitationLinks2Sql(
+        citations,
+        jobId,
+        base,
+        "rel_events_sources",
+        "events_details_id",
+        "@startEvent"
+      ) ++
       gedcomNoteLinkParser.noteLinks2Sql(
         "rel_events_notes",
         "events_details_id",
