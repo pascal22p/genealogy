@@ -23,8 +23,10 @@ class GedcomFamilyParserSpec extends BaseSpec {
   val gedcomCommonParser                                 = new GedcomCommonParser
   val gedcomHashIdTable                                  = new GedcomHashIdTable
   val gedcomChanParser                                   = new GedcomChanParser(gedcomCommonParser)
-  val gedcomSourCitationParser                           = new GedcomSourCitationParser(gedcomCommonParser)
-  val gedcomPlaceParser: GedcomPlaceParser               =
+  val gedcomMediaRecordParser                            = new GedcomMediaRecordParser(gedcomCommonParser, gedcomChanParser, gedcomHashIdTable)
+  val gedcomSourCitationParser                           =
+    new GedcomSourCitationParser(gedcomCommonParser, gedcomHashIdTable, gedcomMediaRecordParser)
+  val gedcomPlaceParser: GedcomPlaceParser =
     new GedcomPlaceParser(gedcomCommonParser, gedcomHashIdTable, mockJourneyCacheRepository)
   val gedcomEventParser =
     new GedcomEventParser(
@@ -40,7 +42,8 @@ class GedcomFamilyParserSpec extends BaseSpec {
     gedcomCommonParser,
     gedcomHashIdTable,
     gedcomEventParser,
-    gedcomChanParser
+    gedcomChanParser,
+    gedcomSourCitationParser
   )
 
   "readFamilyBlock" must {
@@ -156,13 +159,16 @@ class GedcomFamilyParserSpec extends BaseSpec {
                   "13 JUL 1776",
                   "Some text\nMore text on new line",
                   Some(3),
-                  ""
+                  "",
+                  Seq.empty,
+                  Seq.empty
                 )
               ),
               chan = None
             )
           ),
           resn = None,
+          sourCitations = Seq.empty,
           noteXrefs = Seq.empty,
           chan = Some(Instant.parse("2026-03-12T12:13:14Z"))
         )
@@ -194,6 +200,7 @@ class GedcomFamilyParserSpec extends BaseSpec {
           children = Set.empty,
           events = Seq.empty,
           resn = None,
+          sourCitations = Seq.empty,
           noteXrefs = Seq.empty,
           chan = None
         )
@@ -238,6 +245,7 @@ class GedcomFamilyParserSpec extends BaseSpec {
             GedcomEventBlock("MARR", "1 JAN 1900", None, Seq.empty, Seq.empty, None)
           ),
           resn = None,
+          sourCitations = Seq.empty,
           noteXrefs = Seq.empty,
           chan = None
         )
@@ -268,18 +276,18 @@ class GedcomFamilyParserSpec extends BaseSpec {
 
   "gedcomChildren2Sql" must {
     def family(id: Int, children: Set[Int]) =
-      GedcomFamilyBlock(id, None, None, children, Seq.empty, None, Seq.empty, None)
+      GedcomFamilyBlock(id, None, None, children, Seq.empty, None, Seq.empty, Seq.empty, None)
 
     "return None when no family has children" in {
-      sut.gedcomChildren2Sql(Seq(family(0, Set.empty), family(1, Set.empty))) mustBe None
+      sut.gedcomChildren2Sql(Seq(family(0, Set.empty), family(1, Set.empty)), "jobId", 1).toSeq mustBe Seq.empty
     }
 
     "return None for no families" in {
-      sut.gedcomChildren2Sql(Seq.empty) mustBe None
+      sut.gedcomChildren2Sql(Seq.empty, "jobId", 1).toSeq mustBe Seq.empty
     }
 
     "create one row per child, skipping childless families" in {
-      val result = sut.gedcomChildren2Sql(Seq(family(0, Set.empty), family(1, Set(2, 3))))
+      val result = sut.gedcomChildren2Sql(Seq(family(0, Set.empty), family(1, Set(2, 3))), "jobId", 1)
 
       def value(n: Int) = {
         val parameter: NamedParameter = "value" -> n

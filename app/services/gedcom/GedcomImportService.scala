@@ -201,9 +201,33 @@ class GedcomImportService @Inject() (
 
               case None =>
                 if (indi.sex == "F") {
-                  Some(GedcomFamilyBlock(famLink, Some(indi.id), None, Set.empty, Seq.empty, None, Seq.empty, None))
+                  Some(
+                    GedcomFamilyBlock(
+                      famLink,
+                      Some(indi.id),
+                      None,
+                      Set.empty,
+                      Seq.empty,
+                      None,
+                      Seq.empty,
+                      Seq.empty,
+                      None
+                    )
+                  )
                 } else {
-                  Some(GedcomFamilyBlock(famLink, None, Some(indi.id), Set.empty, Seq.empty, None, Seq.empty, None))
+                  Some(
+                    GedcomFamilyBlock(
+                      famLink,
+                      None,
+                      Some(indi.id),
+                      Set.empty,
+                      Seq.empty,
+                      None,
+                      Seq.empty,
+                      Seq.empty,
+                      None
+                    )
+                  )
                 }
             }
           }
@@ -211,7 +235,8 @@ class GedcomImportService @Inject() (
           indi.famcLinks.foreach { famLink =>
             families.updateWith(famLink) {
               case Some(family) => Some(family.copy(children = family.children + indi.id))
-              case None         => Some(GedcomFamilyBlock(famLink, None, None, Set(indi.id), Seq.empty, None, Seq.empty, None))
+              case None         =>
+                Some(GedcomFamilyBlock(famLink, None, None, Set(indi.id), Seq.empty, None, Seq.empty, Seq.empty, None))
             }
           }
         }
@@ -221,7 +246,7 @@ class GedcomImportService @Inject() (
 
     val indiSqls =
       indis.iterator.grouped(100).flatMap { indis =>
-        Iterator.single(gedcomIndividualParser.gedcomIndiBlock2Sql(indis, base)) ++
+        gedcomIndividualParser.gedcomIndiBlock2Sql(indis, jobId, base) ++
           gedcomEventParser.gedcomIndividualEventBlock2Sql(indis, base, jobId, noteIds) ++
           gedcomNoteLinkParser.noteLinks2Sql(
             "rel_indi_notes",
@@ -234,7 +259,7 @@ class GedcomImportService @Inject() (
     val familySqls =
       families.values.iterator.grouped(100).flatMap { families =>
         Iterator.single(gedcomFamilyParser.gedcomFamilyBlock2Sql(families, base)) ++
-          gedcomFamilyParser.gedcomChildren2Sql(families).iterator ++
+          gedcomFamilyParser.gedcomChildren2Sql(families, jobId, base).iterator ++
           gedcomEventParser.gedcomFamilyEventBlock2Sql(families, base, jobId, noteIds) ++
           gedcomNoteLinkParser.noteLinks2Sql(
             "rel_familles_notes",

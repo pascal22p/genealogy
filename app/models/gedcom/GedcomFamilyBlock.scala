@@ -11,6 +11,8 @@ final case class GedcomFamilyBlock(
     children: Set[Int],
     events: Seq[GedcomEventBlock],
     resn: Option[ResnType],
+    sourCitations: Seq[GedcomSourCitationBlock],
     noteXrefs: Seq[String],
-    chan: Option[Instant]
+    chan: Option[Instant],
+
 )

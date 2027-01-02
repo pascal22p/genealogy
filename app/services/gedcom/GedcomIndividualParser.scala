@@ -19,7 +19,8 @@ class GedcomIndividualParser @Inject() (
     gedcomHashIdTable: GedcomHashIdTable,
     gedcomEventParser: GedcomEventParser,
     gedcomChanParser: GedcomChanParser,
-    gedcomIndividualNameParser: GedcomIndividualNameParser
+    gedcomIndividualNameParser: GedcomIndividualNameParser,
+    gedcomSourCitationParser: GedcomSourCitationParser
 ) {
 
   def readIndiBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomIndiBlock] = {
@@ -56,7 +57,7 @@ class GedcomIndividualParser @Inject() (
     val fieldsIor = gedcomCommonParser.readChildren(
       Some(gedcomCommonParser.withoutNoteLinks(node)),
       supported = Set("RESN", "SEX"),
-      handledElsewhere = Set("FAMS", "FAMC", "NAME", "CHAN") ++ Constants.individualsEvents.toSet
+      handledElsewhere = Set("FAMS", "FAMC", "NAME", "CHAN", "SOUR") ++ Constants.individualsEvents.toSet
     )
 
     val chanTimeIor = gedcomChanParser.readChanRecordBlock(node)
@@ -90,6 +91,10 @@ class GedcomIndividualParser @Inject() (
       .sequence
       .map(_.toSet)
 
+    val citationsIor = node.children
+      .filter(node => node.name == "SOUR" && node.xref.isDefined)
+      .traverse(gedcomSourCitationParser.readSourCitationBlock(_, jobId))
+
     for {
       name      <- nameIor
       fields    <- fieldsIor
@@ -97,6 +102,7 @@ class GedcomIndividualParser @Inject() (
       events    <- eventsIor
       famcLinks <- famcLinksIor
       famsLinks <- famsLinksIor
+      citations <- citationsIor
     } yield {
       GedcomIndiBlock(
         name,
@@ -107,13 +113,14 @@ class GedcomIndividualParser @Inject() (
         events,
         famcLinks,
         famsLinks,
-        gedcomCommonParser.readNoteLinks(node)
+        gedcomCommonParser.readNoteLinks(node),
+        citations
       )
     }
 
   }
 
-  def gedcomIndiBlock2Sql(nodes: Seq[GedcomIndiBlock], base: Int): BatchSql = {
+  def gedcomIndiBlock2Sql(nodes: Seq[GedcomIndiBlock], jobId: String, base: Int): Iterator[BatchSql] = {
     val sqlStatement =
       s"""INSERT INTO genea_individuals (indi_id, base, indi_nom, indi_prenom, indi_sexe, indi_npfx, indi_givn, indi_nick, indi_spfx, indi_nsfx, indi_resn, indi_timestamp) VALUES
          | ({indi_id} + @startIndi, {base}, {surname}, {firstname}, {indi_sex}, {indi_npfx}, {indi_givn}, {indi_nick}, {indi_spfx}, {indi_nsfx}, {indi_resn}, {indi_timestamp})""".stripMargin
@@ -141,6 +148,20 @@ class GedcomIndividualParser @Inject() (
       )
     }
 
-    BatchSql(sqlStatement, parameters.head, parameters.tail*)
+    val citations = nodes.flatMap { node =>
+      node.sourCitations.map { citation =>
+        (node.id, gedcomHashIdTable.getSourCitationId(jobId), citation)
+      }
+    }
+
+    parameters.headOption.iterator.map(head => BatchSql(sqlStatement, head, parameters.drop(1)*)) ++
+      gedcomSourCitationParser.sourCitationLinks2Sql(
+        citations,
+        jobId,
+        base,
+        "rel_indi_sources",
+        "indi_id",
+        "@startIndi"
+      )
   }
 }

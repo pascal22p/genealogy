@@ -5,6 +5,7 @@ import javax.inject.Inject
 import anorm.BatchSql
 import anorm.NamedParameter
 import cats.data.Ior
+import cats.implicits.toTraverseOps
 import com.google.inject.Singleton
 import models.gedcom.GedcomEventBlock
 import models.gedcom.GedcomFamilyBlock
@@ -17,7 +18,8 @@ class GedcomFamilyParser @Inject() (
     gedcomCommonParser: GedcomCommonParser,
     gedcomHashIdTable: GedcomHashIdTable,
     gedcomEventParser: GedcomEventParser,
-    gedcomChanParser: GedcomChanParser
+    gedcomChanParser: GedcomChanParser,
+    gedcomSourCitationParser: GedcomSourCitationParser
 ) {
 
   def readFamilyBlock(node: GedcomNode, jobId: String): Ior[Seq[String], GedcomFamilyBlock] = {
@@ -79,10 +81,14 @@ class GedcomFamilyParser @Inject() (
           result.combine(gedcomEventParser.readEventBlock(node, jobId).map(Seq(_)))
       }
 
+    val citationsIor = node.children
+      .filter(_.name == "SOUR")
+      .traverse(gedcomSourCitationParser.readSourCitationBlock(_, jobId))
+
     val chanIor = gedcomChanParser.readChanRecordBlock(node)
 
     val allTagList =
-      List("RESN", "HUSB", "WIFE", "CHIL", "CHAN") ++ eventsIor.right.fold(List.empty[String])(_.map(_.tag))
+      List("RESN", "HUSB", "WIFE", "CHIL", "CHAN", "SOUR") ++ eventsIor.right.fold(List.empty[String])(_.map(_.tag))
 
     val ignoredContent: Ior[Seq[String], Map[String, String]] = {
       val warnings = node.children
@@ -97,13 +103,14 @@ class GedcomFamilyParser @Inject() (
     }
 
     for {
-      resn     <- resnIor
-      husb     <- husbIor
-      wife     <- wifeIor
-      children <- childrenIor
-      events   <- eventsIor
-      chan     <- chanIor
-      _        <- ignoredContent
+      resn      <- resnIor
+      husb      <- husbIor
+      wife      <- wifeIor
+      children  <- childrenIor
+      events    <- eventsIor
+      chan      <- chanIor
+      citations <- citationsIor
+      _         <- ignoredContent
     } yield {
       GedcomFamilyBlock(
         gedcomHashIdTable.getFamilyIdFromString(jobId, xref),
@@ -112,6 +119,7 @@ class GedcomFamilyParser @Inject() (
         children.toSet.map(gedcomHashIdTable.getIndividualIdFromString(jobId, _)),
         events,
         resn,
+        citations,
         gedcomCommonParser.readNoteLinks(node),
         chan.flatMap(_.toInstant)
       )
@@ -140,7 +148,7 @@ class GedcomFamilyParser @Inject() (
     BatchSql(sqlStatement, parameters.head, parameters.tail*)
   }
 
-  def gedcomChildren2Sql(nodes: Seq[GedcomFamilyBlock]): Option[BatchSql] = {
+  def gedcomChildren2Sql(nodes: Seq[GedcomFamilyBlock], jobId: String, base: Int): Iterator[BatchSql] = {
     val sqlStatement =
       s"""INSERT INTO `rel_familles_indi` (`familles_id`, `indi_id`, `rela_type`, `rela_stat`)
          |VALUES ({familles_id} + @startFamily, {indi_id} + @startIndi, {rela_type}, {rela_stat})""".stripMargin
@@ -156,6 +164,20 @@ class GedcomFamilyParser @Inject() (
       }
     }
 
-    parameters.headOption.map(head => BatchSql(sqlStatement, head, parameters.drop(1)*))
+    val citations = nodes.flatMap { node =>
+      node.sourCitations.map { citation =>
+        (node.id, gedcomHashIdTable.getSourCitationId(jobId), citation)
+      }
+    }
+
+    parameters.headOption.iterator.map(head => BatchSql(sqlStatement, head, parameters.drop(1)*)) ++
+      gedcomSourCitationParser.sourCitationLinks2Sql(
+        citations,
+        jobId,
+        base,
+        "rel_familles_sources",
+        "familles_id",
+        "@startFamily"
+      )
   }
 }

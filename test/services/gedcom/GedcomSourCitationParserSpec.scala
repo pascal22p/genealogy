@@ -1,22 +1,26 @@
 package services.gedcom
 
 import cats.data.Ior
+import models.gedcom.GedcomMediaRecordBlock
 import models.gedcom.GedcomNode
 import models.gedcom.GedcomSourCitationBlock
 import testUtils.BaseSpec
 
 class GedcomSourCitationParserSpec extends BaseSpec {
 
-  val gedcomCommonParser = new GedcomCommonParser
-  val sut                = new GedcomSourCitationParser(gedcomCommonParser)
+  val gedcomCommonParser      = new GedcomCommonParser
+  val gedcomHashIdTable       = new GedcomHashIdTable
+  val gedcomChanParser        = new GedcomChanParser(gedcomCommonParser)
+  val gedcomMediaRecordParser = new GedcomMediaRecordParser(gedcomCommonParser, gedcomChanParser, gedcomHashIdTable)
+  val sut                     = new GedcomSourCitationParser(gedcomCommonParser, gedcomHashIdTable, gedcomMediaRecordParser)
 
   // Level 2, as under an event. At level 0 the parser would not read `@S1@` as the xref of SOUR.
   private def parse(gedcom: String): GedcomNode =
     gedcomCommonParser.getListNodes(gedcom.stripMargin.linesIterator, level = 2).toSeq.head
 
-  private def read(gedcom: String) = sut.readSourCitationBlock(parse(gedcom))
+  private def read(gedcom: String) = sut.readSourCitationBlock(parse(gedcom), "jobId")
 
-  private val emptyCitation = GedcomSourCitationBlock("S1", "", "", "", "", "", None, "")
+  private val emptyCitation = GedcomSourCitationBlock("S1", "", "", "", "", "", None, "", Seq.empty, Seq.empty)
 
   "readSourCitationBlock" must {
 
@@ -48,7 +52,9 @@ class GedcomSourCitationParserSpec extends BaseSpec {
           "1 JAN 1900",
           "First part\nSecond line",
           Some(3),
-          "someone@example.com"
+          "someone@example.com",
+          Seq.empty,
+          Seq.empty
         )
       )
     }
@@ -61,11 +67,14 @@ class GedcomSourCitationParserSpec extends BaseSpec {
           |3 OBJE @M1@"""
       )
 
-      result.right mustBe Some(emptyCitation.copy(page = "p. 42"))
+      result.right mustBe Some(
+        emptyCitation.copy(page = "p. 42", medias = Seq(GedcomMediaRecordBlock(0, "", "", "", None)))
+      )
       val warnings = result.left.getOrElse(Seq.empty)
-      warnings must have size 2
-      warnings.head must include("3 NOTE a note")
-      warnings(1) must include("3 OBJE @M1@")
+      warnings mustBe Seq(
+        "Line 3: `3 NOTE a note` in SOUR is not supported",
+        "Line 4: `3 OBJE @M1@` has no FILE and is not imported"
+      )
     }
 
     "warn about an unsupported tag under DATA" in {
